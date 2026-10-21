@@ -21,16 +21,17 @@ const all = (selector: string) => Array.from(document.querySelectorAll<El>(selec
 function reveal(el: El, keyframes: Record<string, string[] | number[]>, delay: number, duration = 0.6) {
   el.style.opacity = '0'; // 遅れ（delay）の待ち時間中に一瞬見えないように
   el.setAttribute('data-revealed', '');
-  const controls = animate(el, keyframes, { duration, delay, ease: EASE });
-  controls.finished.then(
-    () => {
-      el.style.opacity = '';
-    },
-    () => {
-      el.style.opacity = '';
-    },
-  );
-  return controls;
+  const restore = () => {
+    el.style.opacity = '';
+  };
+  // inView のコールバックは start() の try の外で動くので、ここで握る。失敗しても要素は見える状態に戻す
+  try {
+    const finished: Promise<unknown> = animate(el, keyframes, { duration, delay, ease: EASE }).finished;
+    return finished.then(restore, restore);
+  } catch {
+    restore();
+    return Promise.resolve();
+  }
 }
 
 function playHero() {
@@ -76,17 +77,14 @@ function setupScrollReveal() {
             ? columnDelay(el)
             : 0
           : Number(el.dataset.revealDelay ?? 0) || 0;
-        const controls = reveal(
+        const done = reveal(
           el,
           { opacity: [0, 1], transform: [`translateY(${isCard ? 20 : 16}px)`, 'none'] },
           delay,
         );
         // 社員カードは、出現が終わってからホバーを登録する（transform の取り合い防止）
         if (el.classList.contains('member-card')) {
-          controls.finished.then(
-            () => addMemberHover(el),
-            () => addMemberHover(el),
-          );
+          done.then(() => addMemberHover(el));
         }
         // leave 用の戻り値は返さない
       },
@@ -103,12 +101,21 @@ function createMemberHover() {
 
   return (card: El) => {
     const img = card.querySelector<El>('.member-card__img img');
+    // 注意：離れたあと inline に transform:none が残るため、将来 CSS でカードや画像に transform を足しても負ける
     hover(card, () => {
-      animate(card, { transform: 'translateY(-4px)', boxShadow: shadowHover }, { duration: 0.2, ease: 'easeOut' });
-      if (img) animate(img, { transform: 'scale(1.04)' }, { duration: 0.3, ease: 'easeOut' });
+      try {
+        animate(card, { transform: 'translateY(-4px)', boxShadow: shadowHover }, { duration: 0.2, ease: 'easeOut' });
+        if (img) animate(img, { transform: 'scale(1.04)' }, { duration: 0.3, ease: 'easeOut' });
+      } catch {
+        // 見た目だけの動きなので失敗しても何もしない
+      }
       return () => {
-        animate(card, { transform: 'none', boxShadow: shadow }, { duration: 0.2, ease: 'easeOut' });
-        if (img) animate(img, { transform: 'none' }, { duration: 0.3, ease: 'easeOut' });
+        try {
+          animate(card, { transform: 'none', boxShadow: shadow }, { duration: 0.2, ease: 'easeOut' });
+          if (img) animate(img, { transform: 'none' }, { duration: 0.3, ease: 'easeOut' });
+        } catch {
+          // 同上
+        }
       };
     });
   };
