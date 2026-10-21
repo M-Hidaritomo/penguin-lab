@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import Footer from '../../src/components/Footer.astro';
+import Header from '../../src/components/Header.astro';
 import Members from '../../src/components/Members.astro';
+import NotFound from '../../src/components/NotFound.astro';
 import NoteSection from '../../src/components/NoteSection.astro';
 import Products from '../../src/components/Products.astro';
 import { members } from '../../src/data/members';
@@ -91,20 +93,63 @@ describe('NoteSection', () => {
 });
 
 describe('Footer', () => {
-  it('両方空でも「準備中」', async () => {
+  it('両方空でも「準備中」（外部リンクなし）。アイコンは2つとも出る', async () => {
     const html = await render(Footer, { xUrl: '', noteUrl: '', year: 2026 });
     expect(html).toContain('X（準備中）');
-    expect(html).not.toContain('sns__icon');
     expect(html).toContain('note（準備中）');
-    expect(html).not.toContain('<a ');
+    expect(count(html, 'sns__icon')).toBe(2);
+    expect(html).not.toContain('target="_blank"');
+    expect(html).not.toMatch(/href="https?:/);
     expect(html).toContain('© 2026 ぺんぎんラボ');
   });
-  it('設定時はリンク', async () => {
+  it('設定時はリンク。アイコンは装飾（aria-hidden）', async () => {
     const html = await render(Footer, { xUrl: 'https://x.com/a', noteUrl: 'https://note.com/a' });
     expect(html).toContain('href="https://x.com/a"');
-    expect(html).not.toContain('sns__icon');
     expect(html).toContain('href="https://note.com/a"');
+    expect(count(html, 'sns__icon')).toBe(2);
+    expect((html.match(/<svg[^>]*sns__icon[^>]*aria-hidden="true"/g) ?? []).length).toBe(2);
     expect(html).not.toContain('準備中');
     expect(html).toContain('rel="noopener noreferrer"');
+  });
+  it('ページの先頭へ戻るリンクがある（ヘッダーの id へ）', async () => {
+    for (const props of [{ xUrl: '', noteUrl: '' }, { xUrl: 'https://x.com/a', noteUrl: 'https://note.com/a' }]) {
+      const html = await render(Footer, props);
+      expect(html).toContain('href="#site-header"');
+      expect(html).toContain('ページの先頭へ');
+    }
+  });
+});
+
+describe('Header', () => {
+  const labels = [
+    ['私たち', '私たちについて', '#about'],
+    ['つくるもの', 'つくっているもの', '#products'],
+    ['社員', '社員紹介', '#members'],
+    ['ノート', '開発ノート', '#notes'],
+  ];
+  it('スマホ用の短い名前と正式名の両方があり、リンクは4つ', async () => {
+    const html = await render(Header, {});
+    expect((html.match(/<li[ >]/g) ?? []).length).toBe(4);
+    for (const [short, full, href] of labels) {
+      expect(html).toContain(`>${short}</span>`);
+      expect(html).toContain(`>${full}</span>`);
+      expect(html).toContain(`href="${href}"`);
+    }
+  });
+  it('トップ以外（404 など）では、ページ内リンクの前にトップのパスが付く', async () => {
+    const html = await render(Header, { onHome: false });
+    for (const [, , href] of labels) expect(html).toMatch(new RegExp(`href="[^"]*/${href}"`));
+    expect(html).not.toContain('href="#about"');
+  });
+});
+
+describe('NotFound（404）', () => {
+  it('見出し・説明・トップへ戻るボタン・ペンタの画像', async () => {
+    const html = await render(NotFound, {});
+    expect(count(html, '<h1')).toBe(1);
+    expect(html).toContain('ページが見つかりません');
+    expect(html).toContain('アドレスが変わったか、まだ作っていないページかもしれません。');
+    expect(html).toMatch(/<a class="btn" href="\/[^"]*"[^>]*>トップへもどる<\/a>/);
+    expect(html).toMatch(/<img[^>]*alt="[^"]+"/);
   });
 });

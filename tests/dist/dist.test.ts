@@ -125,12 +125,12 @@ describe('dist（npm run build の後に実行）', () => {
     }
   });
 
-  it('head に js-motion のインラインスクリプトがあり、reduced-motion を見て、3秒の保険がある', () => {
+  it('head に js-motion のインラインスクリプトがあり、reduced-motion を見て、1.5秒の保険がある', () => {
     const inline = scripts().find((s) => !/\bsrc=/.test(s.attrs) && s.body.includes("classList.add('js-motion')"));
     expect(inline).toBeTruthy();
     const body = inline!.body;
     expect(body).toContain('(prefers-reduced-motion: reduce)');
-    expect(body).toMatch(/setTimeout\([\s\S]*classList\.remove\('js-motion'\)[\s\S]*3000\)/);
+    expect(body).toMatch(/setTimeout\([\s\S]*classList\.remove\('js-motion'\)[\s\S]*1500\)/);
     expect(body).toContain('__jsMotionTimer');
     const h = html();
     expect(h.indexOf("classList.add('js-motion')")).toBeLessThan(h.indexOf('</head>'));
@@ -171,6 +171,141 @@ describe('dist（npm run build の後に実行）', () => {
     expect(js).toContain('prefers-reduced-motion: reduce');
     expect(js).toContain('__jsMotionTimer');
     expect(js).toContain('--shadow-card-hover');
+  });
+
+  it('motion のバンドルは、保険のタイマーが先に働いて js-motion が外れていたら動きを付けない', () => {
+    const js = [
+      ...walk(dist)
+        .filter((f) => f.endsWith('.js'))
+        .map(read),
+      html(),
+    ].join('\n');
+    expect(js).toMatch(/contains\([`"']js-motion[`"']\)/);
+  });
+
+  // ---- 仕上げ（A）----
+  const cssAll = () =>
+    walk(dist)
+      .filter((f) => f.endsWith('.css'))
+      .map(read)
+      .join('\n');
+  const norm = (s: string) => s.replace(/\s+/g, '');
+
+  it('社員グリッド：基本2列、1024px〜は4列で、最終行（2人）は2・3列目に置く', () => {
+    const css = norm(cssAll());
+    // 基本（スマホ・タブレット）は2列
+    // 圧縮でプロパティの順番が入れ替わるので、順番に依存しない書き方にする
+    expect(css).toMatch(/\.member-grid[^{]*\{(?=[^}]*display:grid)[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    // 1024px〜は4列（圧縮後は (width>=1024px) の形になる）
+    expect(css).toMatch(/@media\((?:min-width:|width>=)1024px\)\{[^@]*?\.member-grid[^{]*\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+    // 3列は使わない
+    expect(css).not.toMatch(/\.member-grid[^{]*\{[^}]*repeat\(3,/);
+    // 最終行の2人は 2列目・3列目
+    expect(css).toMatch(/:nth-child\(4n\+1\):nth-last-child\(2\)\{grid-column:2\}/);
+    expect(css).toMatch(/:nth-child\(4n\+2\):last-child\{grid-column:3\}/);
+    // 旧ルール（奇数人目を1列目から広げる）が残っていない
+    expect(css).not.toMatch(/:last-child:nth-child\(odd\)/);
+  });
+
+  it('社員カードの画像枠は 320px までで中央寄せ（2列のとき拡大してぼやけない）', () => {
+    const css = norm(cssAll());
+    expect(css).toMatch(/\.member-card__img[^{]*\{[^}]*max-width:320px/);
+    expect(css).toMatch(/\.member-card__img[^{]*\{[^}]*margin-inline:auto/);
+  });
+
+  it('社員カードの文字：1字だけの行を防ぐ指定と、役職チップの角丸（2行でも楕円にならない）', () => {
+    const css = norm(cssAll());
+    expect(css).toMatch(/\.member-card__tagline[^{]*\{[^}]*text-wrap:pretty/);
+    expect(css).toMatch(/\.member-card__career[^{]*\{[^}]*text-wrap:pretty/);
+    expect(css).toMatch(/\.member-card__role[^{]*\{[^}]*border-radius:14px/);
+  });
+
+  it('スキップリンクが body の先頭にあり、main#main へ飛ぶ', () => {
+    const h = html();
+    expect(h).toMatch(/<body[^>]*>\s*<a class="skip-link" href="#main"[^>]*>本文へ移動<\/a>/);
+    expect(h).toMatch(/<main id="main"/);
+    expect(h.indexOf('class="skip-link"')).toBeLessThan(h.indexOf('id="site-header"'));
+    expect(norm(cssAll())).toMatch(/\.skip-link:focus\{top:/);
+  });
+
+  it('記事リストのフォーカス枠は内側に引いてある（overflow:hidden で切れない）', () => {
+    expect(norm(cssAll())).toMatch(/\.article[^{:]*:focus-visible[^{]*\{[^}]*outline-offset:-4px/);
+  });
+
+  it('足あとの色は飾り用トークン（背景 bg-alt の上でも見える）', () => {
+    const css = cssAll();
+    expect(css).toMatch(/--color-ornament:\s*#c9b8a0/i);
+    expect(norm(css)).toMatch(/\.paw[^{]*\{[^}]*color:var\(--color-ornament\)/);
+  });
+
+  it('色の変化に transition（動きを減らす設定のときは付けない）', () => {
+    const css = norm(cssAll());
+    expect(css).toMatch(/@media\(prefers-reduced-motion:no-preference\)\{[^@]*?\.btn\{transition:background-color[^}]*\}/);
+    expect(css).toMatch(/\.btn:active\{background:var\(--color-accent-active\)\}/);
+  });
+
+  it('404 ページ：トップへ戻るボタン・noindex・ヘッダーとフッター・スキップ先', () => {
+    const p = path.join(dist, '404.html');
+    expect(existsSync(p)).toBe(true);
+    const h = read(p);
+    expect(h).toContain('ページが見つかりません');
+    expect(h).toContain('トップへもどる');
+    expect(h).toMatch(new RegExp(`<a class="btn" href="${base}"[^>]*>トップへもどる`));
+    expect(h).toContain('<meta name="robots" content="noindex"');
+    expect(h).not.toContain('rel="canonical"');
+    expect(h).toContain('id="site-header"');
+    expect(h).toContain('id="site-footer"');
+    expect(h).toMatch(/<main id="main"/);
+    expect(h).toContain('class="skip-link"');
+    // ヘッダーのページ内リンクは、トップのパス付き（404 のまま # に飛ぶと何も起きない）
+    expect(h).toContain(`href="${base}#about"`);
+    expect((h.match(/<h1\b/g) ?? []).length).toBe(1);
+    // 参照先が実在する
+    for (const m of h.matchAll(/\b(?:src|href)="(\/[^"]*)"/g)) {
+      expect(m[1].startsWith(base), m[1]).toBe(true);
+      const rel = decodeURIComponent(m[1].slice(base.length).split(/[?#]/)[0]);
+      const target = path.join(dist, rel);
+      expect(rel === '' ? existsSync(path.join(dist, 'index.html')) : existsSync(target), m[1]).toBe(true);
+    }
+  });
+
+  it('favicon 一式：SVG・ICO・apple-touch-icon（180px）・manifest が head にあり、実在する', () => {
+    const h = html();
+    expect(h).toMatch(new RegExp(`<link rel="icon" href="${base}favicon\\.ico" sizes="32x32"`));
+    expect(h).toMatch(new RegExp(`<link rel="icon" type="image/svg\\+xml" href="${base}favicon\\.svg"`));
+    expect(h).toMatch(new RegExp(`<link rel="apple-touch-icon" href="${base}apple-touch-icon\\.png"`));
+    expect(h).toMatch(new RegExp(`<link rel="manifest" href="${base}site\\.webmanifest"`));
+    for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'site.webmanifest']) {
+      expect(existsSync(path.join(dist, f)), f).toBe(true);
+    }
+    const png = (f: string) => readFileSync(path.join(dist, f));
+    for (const [f, size] of [['apple-touch-icon.png', 180], ['icon-192.png', 192], ['icon-512.png', 512]] as const) {
+      const b = png(f);
+      expect(b.subarray(1, 4).toString('latin1'), f).toBe('PNG');
+      expect(b.readUInt32BE(16), f).toBe(size);
+      expect(b.readUInt32BE(20), f).toBe(size);
+    }
+    // ICO は先頭 4 バイトが 00 00 01 00
+    expect([...readFileSync(path.join(dist, 'favicon.ico')).subarray(0, 4)]).toEqual([0, 0, 1, 0]);
+  });
+
+  it('site.webmanifest は JSON として読め、アイコンが実在する', () => {
+    const m = JSON.parse(read(path.join(dist, 'site.webmanifest')));
+    expect(m.name).toBe('ぺんぎんラボ');
+    expect(m.icons.length).toBeGreaterThanOrEqual(2);
+    for (const icon of m.icons) expect(existsSync(path.join(dist, icon.src)), icon.src).toBe(true);
+  });
+
+  it('OGP：og:image:alt / twitter:image:alt がある', () => {
+    const h = html();
+    expect(h).toMatch(/<meta property="og:image:alt" content="[^"]+"/);
+    expect(h).toMatch(/<meta name="twitter:image:alt" content="[^"]+"/);
+  });
+
+  it('ヘッダーはスマホ用の短い名前と正式名の両方を持つ', () => {
+    const h = html();
+    for (const t of ['私たち', 'つくるもの', '社員', 'ノート']) expect(h).toContain(`>${t}</span>`);
+    expect(h).toContain('>私たちについて</span>');
   });
 
   it('OGP 画像が 1200x630・300KB 以下', () => {

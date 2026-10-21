@@ -84,6 +84,15 @@ const hasNoteUrl = isSafeHttpUrl(noteUrl);
   .article:hover {
     background: rgba(220, 229, 238, 0.5);
   }
+  /* リストの overflow: hidden で外側が切れるので、枠は内側に引く */
+  .article:focus-visible {
+    outline-offset: -4px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .article {
+      transition: background-color 0.15s ease;
+    }
+  }
   .article__date {
     grid-area: date;
     color: var(--color-text-muted);

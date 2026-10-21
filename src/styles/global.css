@@ -9,7 +9,9 @@
   --color-accent-hover: #2f4660;
   --color-accent-soft: #dce5ee;
   --color-on-accent: #ffffff;
+  --color-accent-active: #243a52;
   --color-line: #ddd3c4;
+  --color-ornament: #c9b8a0; /* 足あとなどの飾り専用。文字には使わない */
   --color-focus: #3f5a78;
 
   --font-base: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
@@ -47,7 +49,7 @@
   :root {
     --container-pad: 32px;
     --section-py: 96px;
-    --text-hero: 52px;
+    --text-hero: 56px;
     --text-h2: 34px;
     --text-h3: 20px;
     --text-lead: 19px;
@@ -170,6 +172,43 @@ a {
 
 .btn:hover {
   background: var(--color-accent-hover);
+}
+
+.btn:active {
+  background: var(--color-accent-active);
+}
+
+/* 色の変化だけ 0.15 秒（動きは足さない。動きを減らす設定のときは瞬時） */
+@media (prefers-reduced-motion: no-preference) {
+  .btn {
+    transition: background-color 0.15s ease;
+  }
+}
+
+/* スキップリンク：フォーカスが当たったときだけ見える */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--space-3);
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+/* スキップ先。プログラムでフォーカスを受けるだけなので枠は出さない */
+main:focus {
+  outline: none;
 }
 
 /* 「準備中」「開発中」の破線カード */

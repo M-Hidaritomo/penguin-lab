@@ -57,12 +57,6 @@ const { members } = Astro.props;
     padding: 0;
     list-style: none;
   }
-  /* 2列のとき、奇数人目の最後の1人は中央に置く */
-  .member-grid > li:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc((100% - 12px) / 2);
-  }
   .member-card {
     display: flex;
     flex-direction: column;
@@ -75,8 +69,11 @@ const { members } = Astro.props;
     box-shadow: var(--shadow-card);
     text-align: center;
   }
+  /* 元画像は 400px 角。2列で枠が広がっても 320px までにして、拡大してぼやけるのを防ぐ */
   .member-card__img {
     width: 100%;
+    max-width: 320px;
+    margin-inline: auto;
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: var(--radius-m);
@@ -100,8 +97,13 @@ const { members } = Astro.props;
   .member-card__motif {
     color: var(--color-text-muted);
   }
+  /* 2行に折れたとき楕円にならないよう、角丸は pill ではなく 14px */
   .member-card__role {
+    max-width: 100%;
     margin-top: var(--space-2);
+    border-radius: 14px;
+    text-wrap: balance;
+    word-break: auto-phrase;
   }
   .member-card__tagline {
     flex: 1;
@@ -110,6 +112,8 @@ const { members } = Astro.props;
     font-size: 15px;
     line-height: 1.7;
     text-align: left;
+    text-wrap: pretty;
+    word-break: auto-phrase;
   }
   .member-card__career {
     align-self: stretch;
@@ -118,15 +122,13 @@ const { members } = Astro.props;
     border-top: 1px dotted var(--color-line);
     color: var(--color-text-muted);
     text-align: left;
+    text-wrap: pretty;
+    word-break: auto-phrase;
   }
+  /* 768〜1023px：2列のまま（間隔だけ広げる） */
   @media (min-width: 768px) {
     .member-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
-    }
-    .member-grid > li:last-child:nth-child(odd) {
-      grid-column: auto;
-      width: auto;
     }
     .member-card {
       padding: var(--space-3);
@@ -136,9 +138,18 @@ const { members } = Astro.props;
       line-height: 1.8;
     }
   }
+  /* 1024px〜：4列（10人なら 4・4・2）。最後の2人は 2・3 列目に置いて中央寄せ（カード幅は他と同じ）。
+     列数は4のまま＝モーションが gridTemplateColumns から列数を読める */
   @media (min-width: 1024px) {
     .member-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: var(--space-4);
+    }
+    .member-grid > .member-card:nth-child(4n + 1):nth-last-child(2) {
+      grid-column: 2;
+    }
+    .member-grid > .member-card:nth-child(4n + 2):last-child {
+      grid-column: 3;
     }
   }
 </style>

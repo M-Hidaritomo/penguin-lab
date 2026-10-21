@@ -35,6 +35,15 @@ note の URL を `src/config.ts` の `noteUrl` に入れると、ビルド時に
 
 `main` への push と、毎日 JST 6:00 に GitHub Actions がビルドして GitHub Pages へ公開します（`.github/workflows/deploy.yml`）。
 
+## アイコン（favicon）の作り方・差し替え
+
+```
+python scripts/make_icons.py                 # 今の足あとの絵から favicon.ico / apple-touch-icon.png / icon-192.png / icon-512.png を作る
+python scripts/make_icons.py <正方形の画像>   # 別の絵に差し替えるとき
+```
+
+ブラウザのタブ用の `public/favicon.svg` は別に差し替える。HTML（`src/layouts/BaseLayout.astro`）と `public/site.webmanifest` は触らなくてよい。
+
 ## 社員イラストの再生成
 
 ```

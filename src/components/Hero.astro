@@ -33,12 +33,12 @@ import Paw from './Paw.astro';
 </section>
 <style>
   .hero {
-    padding-block: 40px;
+    padding-block: var(--space-4);
   }
   .hero__inner {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
   .hero__art {
     position: relative;
@@ -49,7 +49,7 @@ import Paw from './Paw.astro';
   }
   .hero__img {
     position: relative;
-    width: 220px;
+    width: 180px;
     isolation: isolate;
   }
   .hero__img img {
@@ -58,16 +58,28 @@ import Paw from './Paw.astro';
   .hero__shadow {
     position: absolute;
     left: 20%;
-    bottom: 12px;
+    bottom: 10px;
     width: 60%;
     height: 12px;
     border-radius: 50%;
-    background: rgba(74, 55, 40, 0.1);
+    background: rgba(74, 55, 40, 0.14);
     z-index: -1;
   }
+  /* スマホ：足あとは2個、ペンタの左に出す（1個目は PC だけ） */
   .hero__paws {
+    position: absolute;
+    left: calc(50% - 150px);
+    bottom: 6px;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    opacity: 0.8;
+  }
+  .hero__paws :global(.paw:nth-child(1)) {
     display: none;
-    opacity: 0.5;
+  }
+  .hero__paws :global(.paw:nth-child(2)) {
+    margin-bottom: 8px;
   }
   .hero__title {
     font-size: var(--text-hero);
@@ -99,21 +111,18 @@ import Paw from './Paw.astro';
       order: 2;
     }
     .hero__img {
-      width: 400px;
+      width: 360px;
       max-width: 100%;
     }
     .hero__shadow {
-      bottom: 24px;
+      bottom: 22px;
     }
     .hero__paws {
-      display: flex;
-      align-items: flex-end;
       gap: var(--space-3);
-      position: absolute;
       left: -40px;
-      bottom: 6px;
     }
     .hero__paws :global(.paw:nth-child(1)) {
+      display: block;
       margin-bottom: 22px;
     }
     .hero__paws :global(.paw:nth-child(2)) {

@@ -39,6 +39,10 @@ import SectionHeading from './SectionHeading.astro';
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
   }
+  .principle p {
+    text-wrap: pretty;
+    word-break: auto-phrase;
+  }
   .principle__no {
     display: flex;
     align-items: center;
@@ -62,6 +66,11 @@ import SectionHeading from './SectionHeading.astro';
     .principles {
       grid-template-columns: 1fr 1fr;
       gap: var(--space-4);
+    }
+  }
+  @media (min-width: 1024px) {
+    .principles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 </style>

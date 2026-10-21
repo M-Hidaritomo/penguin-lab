@@ -1,0 +1,20 @@
+---
+// 自作の簡易アイコン（公式ロゴは使わない）。X は太い「X」、note は「n」。
+interface Props {
+  name: 'x' | 'n';
+}
+const { name } = Astro.props;
+const paths = {
+  x: { d: 'M4.5 4.5l11 11M15.5 4.5l-11 11', width: 2.8 },
+  n: { d: 'M5 15.5V6.5M5 10.5C5 8 6.8 6.5 9.5 6.5S15 8 15 10.5v5', width: 2.4 },
+};
+const p = paths[name];
+---
+<svg class="sns__icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+  <path d={p.d} fill="none" stroke="currentColor" stroke-width={p.width} stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<style>
+  .sns__icon {
+    flex: none;
+  }
+</style>

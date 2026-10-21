@@ -2,6 +2,7 @@
 import { siteConfig } from '../config';
 import { isSafeHttpUrl } from '../lib/url';
 import Paw from './Paw.astro';
+import SnsIcon from './SnsIcon.astro';
 
 interface Props {
   xUrl?: string;
@@ -11,8 +12,8 @@ interface Props {
 const { xUrl = siteConfig.xUrl, noteUrl = siteConfig.noteUrl, year = new Date().getFullYear() } = Astro.props;
 
 const items = [
-  { name: 'X', url: xUrl },
-  { name: 'note', url: noteUrl },
+  { name: 'X', url: xUrl, icon: 'x' as const },
+  { name: 'note', url: noteUrl, icon: 'n' as const },
 ];
 ---
 <footer class="site-footer" id="site-footer">
@@ -22,16 +23,19 @@ const items = [
         <li>
           {isSafeHttpUrl(s.url) ? (
             <a class="sns__item" href={s.url} target="_blank" rel="noopener noreferrer">
+              <SnsIcon name={s.icon} />
               <span>{s.name}<span class="visually-hidden">（新しいタブで開きます）</span></span>
             </a>
           ) : (
             <span class="sns__item sns__item--off" aria-disabled="true">
+              <SnsIcon name={s.icon} />
               <span>{s.name}（準備中）</span>
             </span>
           )}
         </li>
       ))}
     </ul>
+    <a class="to-top" href="#site-header">ページの先頭へ <span aria-hidden="true">↑</span></a>
     <p class="small copyright">
       <Paw size={12} rotate={-15} />
       <span>© {year} ぺんぎんラボ</span>
@@ -48,14 +52,14 @@ const items = [
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
   .sns {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-3);
-    margin: 0;
+    margin: 0 0 var(--space-2);
     padding: 0;
     list-style: none;
   }
@@ -63,8 +67,9 @@ const items = [
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--space-2);
     min-height: 44px;
-    padding: 0 24px;
+    padding: 0 20px;
     border: var(--border-card);
     border-radius: var(--radius-pill);
     background: var(--color-surface);
@@ -80,10 +85,23 @@ const items = [
     background: transparent;
     color: var(--color-text-muted);
   }
+  .to-top {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-small);
+    font-weight: 700;
+  }
   .copyright {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     color: var(--color-text-muted);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sns__item {
+      transition: background-color 0.15s ease;
+    }
   }
 </style>
