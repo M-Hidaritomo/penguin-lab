@@ -101,7 +101,76 @@ describe('dist（npm run build の後に実行）', () => {
     const h = html();
     expect(h).not.toMatch(/<script\b[^>]*\bsrc="https?:/i);
     expect(h).not.toMatch(/googletagmanager|google-analytics|gtag\(|plausible|clarity\.ms|hotjar/i);
-    expect(h).not.toMatch(/<script\b/i); // クライアント側 JS を出さない方針
+  });
+
+  // <script> は「js-motion を付けるインライン」と「自社バンドルの module」だけ許可する
+  const scripts = () =>
+    [...html().matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map((m) => ({ attrs: m[1], body: m[2] }));
+
+  it('<script> は js-motion のインラインと自社バンドルだけ（外部 URL は禁止）', () => {
+    const list = scripts();
+    expect(list.length).toBeGreaterThan(0);
+    for (const { attrs, body } of list) {
+      const src = attrs.match(/\bsrc="([^"]*)"/)?.[1];
+      if (src) {
+        expect(src.startsWith(base), src).toBe(true); // 自社バンドル（base 始まり）
+        expect(existsSync(path.join(dist, decodeURIComponent(src.slice(base.length).split(/[?#]/)[0]))), src).toBe(true);
+      } else if (/\btype="module"/.test(attrs)) {
+        // Astro が小さなバンドルをインライン化した場合
+        expect(body).not.toMatch(/<script/i);
+      } else {
+        expect(body).toContain("classList.add('js-motion')");
+        expect(body).not.toMatch(/https?:\/\//);
+      }
+    }
+  });
+
+  it('head に js-motion のインラインスクリプトがあり、reduced-motion を見て、3秒の保険がある', () => {
+    const inline = scripts().find((s) => !/\bsrc=/.test(s.attrs) && s.body.includes("classList.add('js-motion')"));
+    expect(inline).toBeTruthy();
+    const body = inline!.body;
+    expect(body).toContain('(prefers-reduced-motion: reduce)');
+    expect(body).toMatch(/setTimeout\([\s\S]*classList\.remove\('js-motion'\)[\s\S]*3000\)/);
+    expect(body).toContain('__jsMotionTimer');
+    const h = html();
+    expect(h.indexOf("classList.add('js-motion')")).toBeLessThan(h.indexOf('</head>'));
+  });
+
+  it('data-reveal / data-hero が付いている', () => {
+    const h = html();
+    const count = (re: RegExp) => (h.match(re) ?? []).length;
+    expect(count(/\bdata-reveal(?=[\s>=])/g)).toBeGreaterThanOrEqual(4 + 4 + 10); // 見出し4 + 説明 + カード
+    expect(count(/\bdata-reveal="card"/g)).toBeGreaterThanOrEqual(4 + 10 + 1); // 行動指針4 + 社員10 + 準備中カードなど
+    expect(count(/\bdata-hero="paw"/g)).toBe(3);
+    for (const name of ['img', 'title', 'desc', 'btn']) expect(h).toContain(`data-hero="${name}"`);
+    // 社員カード10枚すべてが対象
+    expect(count(/<li class="member-card"[^>]*data-reveal="card"/g)).toBe(10);
+  });
+
+  it('隠す CSS は .js-motion の下に1か所だけで、HTML 本文は隠れていない', () => {
+    const css = walk(dist)
+      .filter((f) => f.endsWith('.css'))
+      .map(read)
+      .join('\n');
+    const hiding = css.match(/[^{}]*\[data-reveal\][^{}]*\{[^}]*opacity:\s*0[^}]*\}/g) ?? [];
+    expect(hiding.length).toBe(1);
+    expect(hiding[0]).toMatch(/\.js-motion/);
+    // js-motion が付いていない HTML の状態で、opacity:0 を直接かけるルールが他に無い
+    const html0 = html();
+    expect(html0).not.toMatch(/<html[^>]*class="[^"]*js-motion/);
+    expect(html0).not.toMatch(/data-(?:reveal|hero)[^>]*style="[^"]*opacity:\s*0/);
+  });
+
+  it('motion のバンドルが dist に出ていて、reduced-motion の早期 return とホバーの影を CSS 変数から取る処理を含む', () => {
+    const js = [
+      ...walk(dist)
+        .filter((f) => f.endsWith('.js'))
+        .map(read),
+      html(), // 小さなバンドルは HTML にインライン化されることがある
+    ].join('\n');
+    expect(js).toContain('prefers-reduced-motion: reduce');
+    expect(js).toContain('__jsMotionTimer');
+    expect(js).toContain('--shadow-card-hover');
   });
 
   it('OGP 画像が 1200x630・300KB 以下', () => {

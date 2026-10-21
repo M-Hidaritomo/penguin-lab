@@ -148,6 +148,11 @@ a {
   border: 0;
 }
 
+/* モーション：隠すのは JS が js-motion を付けたときだけ（JS なし・動きを減らす設定では全部表示）。ここ1か所のみ */
+.js-motion :is([data-reveal], [data-hero]):not([data-revealed]) {
+  opacity: 0;
+}
+
 /* 主ボタン */
 .btn {
   display: inline-flex;

@@ -40,6 +40,21 @@ const ogImage = new URL(withBase('ogp.png'), site).href;
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <script is:inline>
+      // モーション用の目印。動きを減らす設定なら何もしない（全部表示のまま）。
+      // 3秒たっても motion.ts が動かなければ js-motion を外して全部表示に戻す（保険）。
+      (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var root = document.documentElement;
+        root.classList.add('js-motion');
+        window.__jsMotionTimer = setTimeout(function () {
+          root.classList.remove('js-motion');
+        }, 3000);
+      })();
+    </script>
+    <script>
+      import '../scripts/motion.ts';
+    </script>
   </head>
   <body>
     <slot />

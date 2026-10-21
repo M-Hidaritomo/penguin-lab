@@ -4,8 +4,9 @@ interface Props {
   size?: number;
   rotate?: number;
   class?: string;
+  hero?: string;
 }
-const { size = 16, rotate = 0, class: className } = Astro.props;
+const { size = 16, rotate = 0, class: className, hero } = Astro.props;
 ---
 <svg
   class:list={['paw', className]}
@@ -14,6 +15,7 @@ const { size = 16, rotate = 0, class: className } = Astro.props;
   viewBox="0 0 24 24"
   aria-hidden="true"
   focusable="false"
+  data-hero={hero}
   style={`transform: rotate(${rotate}deg)`}
 >
   <ellipse cx="12" cy="16" rx="5.5" ry="4.5" fill="currentColor"></ellipse>

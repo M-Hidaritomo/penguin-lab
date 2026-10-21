@@ -1,0 +1,131 @@
+// モーション（docs/design/website-design.md 11章）。React なし、motion の素の JS API を使う。
+// 動かすのは opacity と transform だけ。一度だけ再生する。
+// サイズ削減のため animate は motion/mini（WAAPI 版）。y / scale の短縮は使えないので transform の文字列で書く。
+import { hover, inView } from 'motion';
+import { animate } from 'motion/mini';
+
+declare global {
+  interface Window {
+    __jsMotionTimer?: number;
+  }
+}
+
+type El = HTMLElement;
+type Ease = [number, number, number, number];
+
+const EASE: Ease = [0.22, 1, 0.36, 1];
+
+const all = (selector: string) => Array.from(document.querySelectorAll<El>(selector));
+
+/** 隠した状態から始めて data-revealed を付け、再生する。終わったらインラインの opacity を外す。 */
+function reveal(el: El, keyframes: Record<string, string[] | number[]>, delay: number, duration = 0.6) {
+  el.style.opacity = '0'; // 遅れ（delay）の待ち時間中に一瞬見えないように
+  el.setAttribute('data-revealed', '');
+  const controls = animate(el, keyframes, { duration, delay, ease: EASE });
+  controls.finished.then(
+    () => {
+      el.style.opacity = '';
+    },
+    () => {
+      el.style.opacity = '';
+    },
+  );
+  return controls;
+}
+
+function playHero() {
+  const order = ['img', 'title', 'desc', 'btn'];
+  const items = order.flatMap((name) => all(`[data-hero="${name}"]`));
+  items.forEach((el, i) => {
+    const isImg = el.dataset.hero === 'img';
+    const keyframes = isImg
+      ? { opacity: [0, 1], transform: ['translateY(12px) scale(0.96)', 'none'] }
+      : { opacity: [0, 1], transform: ['translateY(16px)', 'none'] };
+    reveal(el, keyframes, 0.1 + i * 0.12);
+  });
+
+  // 足あとはペンタ側（右＝最後）から左へ1つずつ。transform は動かさない（rotate を保つ）
+  const paws = all('[data-hero="paw"]');
+  paws.forEach((el, i) => {
+    reveal(el, { opacity: [0, 1] }, 0.6 + (paws.length - 1 - i) * 0.15, 0.4);
+  });
+}
+
+/** 親がグリッドなら、その列数に応じて 列番号 × 0.08s（最大 0.24s）の遅れを返す。 */
+function columnDelay(el: El): number {
+  const parent = el.parentElement;
+  if (!parent) return 0;
+  const style = getComputedStyle(parent);
+  if (style.display !== 'grid') return 0;
+  const cols = style.gridTemplateColumns.split(' ').filter(Boolean).length;
+  if (cols <= 1) return 0;
+  const index = Array.from(parent.children).indexOf(el);
+  return Math.min((index % cols) * 0.08, 0.24);
+}
+
+function setupScrollReveal() {
+  const addMemberHover = createMemberHover();
+  all('[data-reveal]').forEach((el) => {
+    const isCard = el.dataset.reveal === 'card';
+    const stop = inView(
+      el,
+      () => {
+        stop();
+        const delay = isCard
+          ? el.matches('.principle, .product-card, .member-card')
+            ? columnDelay(el)
+            : 0
+          : Number(el.dataset.revealDelay ?? 0) || 0;
+        const controls = reveal(
+          el,
+          { opacity: [0, 1], transform: [`translateY(${isCard ? 20 : 16}px)`, 'none'] },
+          delay,
+        );
+        // 社員カードは、出現が終わってからホバーを登録する（transform の取り合い防止）
+        if (el.classList.contains('member-card')) {
+          controls.finished.then(
+            () => addMemberHover(el),
+            () => addMemberHover(el),
+          );
+        }
+        // leave 用の戻り値は返さない
+      },
+      { amount: 0.2, margin: '0px 0px -8% 0px' },
+    );
+  });
+}
+
+/** 社員カードのホバー（マウスのある環境だけ。hover() がタッチを除外する）。影の値は CSS 変数から取る。 */
+function createMemberHover() {
+  const rootStyle = getComputedStyle(document.documentElement);
+  const shadow = rootStyle.getPropertyValue('--shadow-card').trim();
+  const shadowHover = rootStyle.getPropertyValue('--shadow-card-hover').trim();
+
+  return (card: El) => {
+    const img = card.querySelector<El>('.member-card__img img');
+    hover(card, () => {
+      animate(card, { transform: 'translateY(-4px)', boxShadow: shadowHover }, { duration: 0.2, ease: 'easeOut' });
+      if (img) animate(img, { transform: 'scale(1.04)' }, { duration: 0.3, ease: 'easeOut' });
+      return () => {
+        animate(card, { transform: 'none', boxShadow: shadow }, { duration: 0.2, ease: 'easeOut' });
+        if (img) animate(img, { transform: 'none' }, { duration: 0.3, ease: 'easeOut' });
+      };
+    });
+  };
+}
+
+function start() {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return; // 動きなし。何も呼ばない
+  // 読み込めたので、3秒後に js-motion を外す保険は止める
+  clearTimeout(window.__jsMotionTimer);
+  try {
+    playHero();
+    setupScrollReveal();
+  } catch {
+    // 失敗したら隠すのをやめて、全部表示に戻す
+    document.documentElement.classList.remove('js-motion');
+  }
+}
+
+start();

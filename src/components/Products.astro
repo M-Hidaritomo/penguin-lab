@@ -11,16 +11,16 @@ const { products } = Astro.props;
 <section class="section" id="products" aria-labelledby="products-title">
   <div class="container">
     <SectionHeading id="products-title">つくっているもの</SectionHeading>
-    <p class="lead products__lead">毎日の"めんどうだな"を、小さなWebアプリで解決します</p>
+    <p class="lead products__lead" data-reveal data-reveal-delay="0.08">毎日の"めんどうだな"を、小さなWebアプリで解決します</p>
     {products.length === 0 ? (
-      <div class="placeholder-card" data-testid="products-wip">
+      <div class="placeholder-card" data-reveal="card" data-testid="products-wip">
         <p class="chip products__chip">開発中</p>
         <p class="lead">1本目のサービスを開発中です。公開したらここでお知らせします</p>
       </div>
     ) : (
       <ul class="product-list" data-count={products.length}>
         {products.map((p) => (
-          <li class="product-card">
+          <li class="product-card" data-reveal="card">
             <div class="product-card__head">
               <h3 class="product-card__name">{p.name}</h3>
               {p.status && <span class="chip">{p.status}</span>}

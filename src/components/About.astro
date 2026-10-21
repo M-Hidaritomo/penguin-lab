@@ -5,10 +5,10 @@ import SectionHeading from './SectionHeading.astro';
 <section class="section section--alt" id="about" aria-labelledby="about-title">
   <div class="container">
     <SectionHeading id="about-title">私たちについて</SectionHeading>
-    <p class="lead about__mission">{mission.body}</p>
+    <p class="lead about__mission" data-reveal data-reveal-delay="0.08">{mission.body}</p>
     <ol class="principles">
       {principles.map((p) => (
-        <li class="principle">
+        <li class="principle" data-reveal="card">
           <span class="principle__no" aria-hidden="true">{p.no}</span>
           <h3 class="principle__title">{p.title}</h3>
           <p>{p.body}</p>

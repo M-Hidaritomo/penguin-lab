@@ -51,6 +51,12 @@ describe('Members', () => {
     for (const m of members) expect(html).toContain(`alt="${m.name}（${m.motif}）のイラスト"`);
     expect(html).toContain('ぺんぎんラボの社員は、代表と一緒に働くAIのキャラクターです。');
   });
+  it('モーションの対象：見出し・説明・カード10枚に data-reveal が付く', async () => {
+    const html = await render(Members, { members });
+    expect(count(html, 'data-reveal="card"')).toBe(10);
+    expect(html).toMatch(/<h2[^>]*data-reveal/);
+    expect(html).toMatch(/members__lead"[^>]*data-reveal data-reveal-delay="0.08"/);
+  });
 });
 
 describe('NoteSection', () => {
