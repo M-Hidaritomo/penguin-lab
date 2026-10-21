@@ -13,7 +13,10 @@ const { members } = Astro.props;
   <div class="container">
     <SectionHeading id="members-title">社員紹介</SectionHeading>
     <p class="lead members__lead" data-reveal data-reveal-delay="0.08">
-      10人のチームで、企画から開発、発信まで行っています。ぺんぎんラボの社員は、代表と一緒に働くAIのキャラクターです。
+      ぺんぎんラボの社員{members.length}名は、AIが担当する役割を、キャラクターにして紹介しています。企画・設計・実装・文章の下書きはAIが行い、何をつくるかを決めることと、公開は代表が行います。
+    </p>
+    <p class="small members__note" data-reveal data-reveal-delay="0.08">
+      経歴とひとことは、キャラクターの設定です。実在の人物の経歴ではありません。
     </p>
     <ul class="member-grid">
       {members.map((m) => (
@@ -35,7 +38,7 @@ const { members } = Astro.props;
           <p class="small member-card__motif">{m.motif}</p>
           <p class="chip member-card__role">{m.role}</p>
           <p class="member-card__tagline">{m.tagline}</p>
-          <p class="small member-card__career">{m.career}</p>
+          <p class="small member-card__career"><span class="member-card__tag">設定</span>{m.career}</p>
         </li>
       ))}
     </ul>
@@ -44,10 +47,29 @@ const { members } = Astro.props;
 <style>
   .members__lead {
     max-width: 32em;
+    margin: 0 auto var(--space-2);
+    text-align: center;
+    text-wrap: pretty;
+    word-break: auto-phrase;
+  }
+  .members__note {
+    max-width: 32em;
     margin: 0 auto var(--space-5);
+    color: var(--color-text-muted);
     text-align: center;
     text-wrap: balance;
     word-break: auto-phrase;
+  }
+  /* 経歴の前の小さなラベル（経歴が設定であることを、カードごとにも示す） */
+  .member-card__tag {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 0 8px;
+    border-radius: var(--radius-s);
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+    font-weight: 700;
+    line-height: 1.6;
   }
   .member-grid {
     display: grid;

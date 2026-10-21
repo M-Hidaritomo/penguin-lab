@@ -3,6 +3,8 @@ import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
+import Facts from '../components/Facts.astro';
+import Faces from '../components/Faces.astro';
 import About from '../components/About.astro';
 import Products from '../components/Products.astro';
 import Members from '../components/Members.astro';
@@ -20,6 +22,9 @@ const feed = await loadNoteFeed({
   offline: process.env.NOTE_FEED_OFFLINE === '1',
 });
 
+// 表示できる記事の数。1本以上になったら、ヒーローの副ボタンを「noteで読む」にする
+const noteArticleCount = feed.state === 'fresh' || feed.state === 'cached' ? feed.articles.length : 0;
+
 // Windows の Node で、fetch 直後にプロセスが終了すると libuv がクラッシュする（ローカルのビルドだけの問題）。
 // 取得した場合だけ、接続の後始末が終わるまで少し待つ。
 if (feed.state !== 'unconfigured') await new Promise((resolve) => setTimeout(resolve, 500));
@@ -27,7 +32,9 @@ if (feed.state !== 'unconfigured') await new Promise((resolve) => setTimeout(res
 <BaseLayout>
   <Header />
   <main id="main" tabindex="-1">
-    <Hero />
+    <Hero xUrl={siteConfig.xUrl} noteUrl={siteConfig.noteUrl} noteArticleCount={noteArticleCount} memberCount={members.length} />
+    <Facts memberCount={members.length} productCount={products.length} />
+    <Faces members={members} />
     <About />
     <Products products={products} />
     <Members members={members} />

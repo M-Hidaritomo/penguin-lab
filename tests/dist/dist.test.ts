@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { members } from '../../src/data/members';
+import { products } from '../../src/data/products';
 import { forbiddenWords, toneWords } from './forbidden-words';
 
 const root = process.cwd();
@@ -24,9 +26,9 @@ describe('dist（npm run build の後に実行）', () => {
 
   const html = () => read(path.join(dist, 'index.html'));
 
-  it('7セクションが仕様の順に並ぶ', () => {
+  it('セクションが仕様の順に並ぶ（ヘッダー → ヒーロー → 事実の帯 → 顔の帯 → 私たち → これからつくるもの → 社員 → ノート → フッター）', () => {
     const h = html();
-    const ids = ['site-header', 'hero', 'about', 'products', 'members', 'notes', 'site-footer'];
+    const ids = ['site-header', 'hero', 'facts', 'faces', 'about', 'products', 'members', 'notes', 'site-footer'];
     const pos = ids.map((id) => h.indexOf(`id="${id}"`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
@@ -61,7 +63,49 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h).toMatch(/<title>ぺんぎんラボ/);
     expect(h).toMatch(/<span[^>]*>ぺんぎんラボ<[/]span>/);
     expect(h).toContain('© ' + new Date().getFullYear() + ' ぺんぎんラボ');
-    expect(h).toContain('10人のチーム');
+    expect(h).toContain(`AIの社員${members.length}名と代表で運営する小さな会社です。`);
+  });
+
+  it('旧ミッション・旧ヒーローの文言が、ビルド後の HTML とソース（src）に残っていない', () => {
+    const files = [...walk(dist).filter((f) => /\.(html|css|js|json|svg|xml|webmanifest)$/i.test(f)), ...walk(path.join(root, 'src'))];
+    const old = ['日常の面倒をなくす', '小さなWebアプリで解決', '開発の様子を見る', '開発中', 'ケロタ', '毎日の「めんどうだな」', '設立'];
+    const hits: string[] = [];
+    for (const f of files) {
+      const t = read(f);
+      for (const w of old) if (t.includes(w)) hits.push(`${f}: ${w}`);
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it('確定版の文言：title・ヒーロー・事実の帯・これからつくるもの・社員紹介', () => {
+    const h = html();
+    const plain = h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    expect(h).toContain('<title>ぺんぎんラボ｜AIの社員と、会社をつくっています</title>');
+    expect(h).toMatch(/<h1[^>]*>\s*<span[^>]*>AIの社員と、<\/span><span[^>]*>会社をつくっています<\/span>\s*<\/h1>/);
+    expect(plain).toContain('Xでフォローする');
+    expect(plain).toContain('noteを見る');
+    expect(plain).toContain('Xでは平日1投稿、noteでは月2本を目標に発信しています');
+    expect(plain).toContain('2026年10月に始動');
+    expect(plain).toContain(`AIの社員${members.length}名と代表`);
+    expect(plain).toContain(`公開サービス ${products.length}本（選定中）`);
+    expect(plain).toContain('AIと一緒に、人の役に立つサービスをつくり、その過程を公開します。');
+    expect(plain).toContain('最初のサービスを、いま選んでいます。');
+    expect(plain).toContain('経歴とひとことは、キャラクターの設定です。実在の人物の経歴ではありません。');
+    // 見出しとナビが食い違わない（サービス0本のあいだは「これからつくるもの」）
+    expect(h).toMatch(/<h2 id="products-title"[^>]*>[\s\S]*?これからつくるもの/);
+    expect(h).toContain('>これからつくるもの</span>');
+    expect(h).not.toContain('>つくっているもの<');
+    expect(h).toContain('>つくるもの</span>');
+    expect((h.match(/class="member-card__tag"/g) ?? []).length).toBe(members.length);
+  });
+
+  it('ヒーローは motion の対象外（data-hero なし）。ヒーローと同じ領域は最初から見える', () => {
+    const h = html();
+    expect(h).not.toContain('data-hero');
+    const hero = h.slice(h.indexOf('id="hero"'), h.indexOf('id="facts"'));
+    expect(hero).not.toContain('data-reveal');
+    expect(hero).toContain('hero__disc');
+    expect(hero).toContain('members/penta-hero.webp');
   });
 
   it('title・description・OGP がある（og:image は絶対URL）', () => {
@@ -70,14 +114,21 @@ describe('dist（npm run build の後に実行）', () => {
     for (const key of ['name="description"', 'property="og:title"', 'property="og:description"']) {
       expect(h).toMatch(new RegExp(`<meta ${key} content="[^"]+"`));
     }
-    expect(h).toMatch(/<meta property="og:image" content="https?:\/\/[^"]+\/ogp\.png"/);
+    expect(h).toMatch(/<meta property="og:image" content="https?:\/\/[^"]+\/ogp-v2\.png"/);
+    expect(h).not.toMatch(/\/ogp\.png/); // 古い名前（キャッシュされた画像）を参照しない
     expect(h).toContain('name="twitter:card" content="summary_large_image"');
   });
 
-  it('すべての img に空でない alt がある', () => {
+  it('すべての img に alt がある。意味のある画像は空でなく、装飾（顔の帯・コンコの絵）だけ alt=""', () => {
     const imgs = html().match(/<img\b[^>]*>/g) ?? [];
-    expect(imgs.length).toBeGreaterThanOrEqual(10);
-    for (const tag of imgs) expect(tag).toMatch(/\balt="[^"]+"/);
+    expect(imgs.length).toBeGreaterThanOrEqual(members.length);
+    let decorative = 0;
+    for (const tag of imgs) {
+      expect(tag).toMatch(/\balt="[^"]*"/);
+      if (/\balt=""/.test(tag)) decorative++;
+      else expect(tag).toMatch(/\balt="[^"]+"/);
+    }
+    expect(decorative).toBe(members.length + 1); // 顔の帯 + 選定中カードのコンコ
   });
 
   it('/ で始まる src・href・CSS の url() が base で始まり、参照先が実在する', () => {
@@ -136,15 +187,15 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h.indexOf("classList.add('js-motion')")).toBeLessThan(h.indexOf('</head>'));
   });
 
-  it('data-reveal / data-hero が付いている', () => {
+  it('data-reveal が付いている（事実の帯・顔の帯・見出し・カード）。ヒーローには付けない', () => {
     const h = html();
     const count = (re: RegExp) => (h.match(re) ?? []).length;
-    expect(count(/\bdata-reveal(?=[\s>=])/g)).toBeGreaterThanOrEqual(4 + 4 + 10); // 見出し4 + 説明 + カード
-    expect(count(/\bdata-reveal="card"/g)).toBeGreaterThanOrEqual(4 + 10 + 1); // 行動指針4 + 社員10 + 準備中カードなど
-    expect(count(/\bdata-hero="paw"/g)).toBe(3);
-    for (const name of ['img', 'title', 'desc', 'btn']) expect(h).toContain(`data-hero="${name}"`);
-    // 社員カード10枚すべてが対象
-    expect(count(/<li class="member-card"[^>]*data-reveal="card"/g)).toBe(10);
+    expect(count(/\bdata-reveal(?=[\s>=])/g)).toBeGreaterThanOrEqual(4 + 4 + members.length + 2); // 見出し4 + 説明 + カード + 帯2
+    expect(count(/\bdata-reveal="card"/g)).toBeGreaterThanOrEqual(4 + members.length + 1 + 1); // 行動指針4 + 社員 + 選定中カード + 顔の帯
+    expect(h).toMatch(/<ul class="facts__list"[^>]*data-reveal/);
+    expect(h).toMatch(/<ul class="faces__list"[^>]*data-reveal="card"/);
+    // 社員カードすべてが対象
+    expect(count(/<li class="member-card"[^>]*data-reveal="card"/g)).toBe(members.length);
   });
 
   it('隠す CSS は .js-motion の下に1か所だけで、HTML 本文は隠れていない', () => {
@@ -159,6 +210,9 @@ describe('dist（npm run build の後に実行）', () => {
     const html0 = html();
     expect(html0).not.toMatch(/<html[^>]*class="[^"]*js-motion/);
     expect(html0).not.toMatch(/data-(?:reveal|hero)[^>]*style="[^"]*opacity:\s*0/);
+    // ヒーローは隠さない：隠すルールに data-hero を含めない
+    expect(hiding[0]).not.toContain('data-hero');
+    expect(css).not.toContain('data-hero');
   });
 
   it('motion のバンドルが dist に出ていて、reduced-motion の早期 return とホバーの影を CSS 変数から取る処理を含む', () => {
@@ -308,12 +362,44 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h).toContain('>私たちについて</span>');
   });
 
-  it('OGP 画像が 1200x630・300KB 以下', () => {
-    const p = path.join(dist, 'ogp.png');
+  it('OGP 画像 ogp-v2.png が 1200x630・300KB 以下（内容の検査は scripts/make_ogp.py が撮影時に行う）', () => {
+    const p = path.join(dist, 'ogp-v2.png');
     expect(existsSync(p)).toBe(true);
     expect(statSync(p).size).toBeLessThanOrEqual(300 * 1024);
     const buf = readFileSync(p);
     expect(buf.readUInt32BE(16)).toBe(1200);
     expect(buf.readUInt32BE(20)).toBe(630);
+  });
+
+  it('OGP の alt に見出しの文言が入っている', () => {
+    const h = html();
+    expect(h).toContain('『AIの社員と、会社をつくっています』の文字');
+  });
+
+  it('ヒーロー用の透過ペンタ：400x400・アルファあり・80KB 以下・社員カードの penta.webp は別ファイル', () => {
+    const p = path.join(dist, 'members', 'penta-hero.webp');
+    expect(existsSync(p)).toBe(true);
+    expect(statSync(p).size).toBeLessThanOrEqual(80 * 1024);
+    const b = readFileSync(p);
+    expect(b.subarray(0, 4).toString('latin1')).toBe('RIFF');
+    expect(b.subarray(8, 12).toString('latin1')).toBe('WEBP');
+    // 拡張形式（VP8X）の flags の 0x10 がアルファあり。幅・高さは 24 ビットで「値-1」
+    expect(b.subarray(12, 16).toString('latin1')).toBe('VP8X');
+    expect(b[20] & 0x10).toBe(0x10);
+    expect(b.readUIntLE(24, 3) + 1).toBe(400);
+    expect(b.readUIntLE(27, 3) + 1).toBe(400);
+    expect(existsSync(path.join(dist, 'members', 'penta.webp'))).toBe(true);
+  });
+
+  it('ヒーローの円は --color-accent-soft、ボタンは既存トークンだけ（色コードの直書きがない）', () => {
+    const css = cssAll();
+    expect(norm(css)).toMatch(/\.hero__disc[^{]*\{[^}]*background:var\(--color-accent-soft\)/);
+    expect(norm(css)).toMatch(/\.btn--secondary\{[^}]*color:var\(--color-accent\)/);
+  });
+
+  it('ヘッダーのスマホのリンクは 44px 以上（min-width と min-height）', () => {
+    const css = norm(cssAll());
+    expect(css).toMatch(/\.nav[^{]*a[^{]*\{[^}]*min-width:44px/);
+    expect(css).toMatch(/\.nav[^{]*a[^{]*\{[^}]*min-height:44px/);
   });
 });

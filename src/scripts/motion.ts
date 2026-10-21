@@ -35,23 +35,8 @@ function reveal(el: El, keyframes: Record<string, string[] | number[]>, delay: n
   }
 }
 
-function playHero() {
-  const order = ['img', 'title', 'desc', 'btn'];
-  const items = order.flatMap((name) => all(`[data-hero="${name}"]`));
-  items.forEach((el, i) => {
-    const isImg = el.dataset.hero === 'img';
-    const keyframes = isImg
-      ? { opacity: [0, 1], transform: ['translateY(12px) scale(0.96)', 'none'] }
-      : { opacity: [0, 1], transform: ['translateY(16px)', 'none'] };
-    reveal(el, keyframes, 0.1 + i * 0.12);
-  });
-
-  // 足あとはペンタ側（右＝最後）から左へ1つずつ。transform は動かさない（rotate を保つ）
-  const paws = all('[data-hero="paw"]');
-  paws.forEach((el, i) => {
-    reveal(el, { opacity: [0, 1] }, 0.6 + (paws.length - 1 - i) * 0.15, 0.4);
-  });
-}
+// ヒーロー（最初に見える領域）は動かさない。JS の読み込みを待たせず、最初から見えている状態にするため。
+// （以前は playHero で動かしていたが、読み込みが遅いと最大1.5秒、ヒーローが空白になっていた）
 
 /**
  * 親がグリッドなら、列番号 × 0.08s（最大 0.24s）の遅れを返す。
@@ -139,7 +124,6 @@ function start() {
   // 読み込めたので、js-motion を外す保険のタイマーは止める
   clearTimeout(window.__jsMotionTimer);
   try {
-    playHero();
     setupScrollReveal();
   } catch {
     // 失敗したら隠すのをやめて、全部表示に戻す

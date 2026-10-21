@@ -14,10 +14,16 @@ describe('members', () => {
     ]);
   });
   it('id・名前に重複がなく、全項目が空でない', () => {
-    expect(new Set(members.map((m) => m.id)).size).toBe(10);
-    expect(new Set(members.map((m) => m.name)).size).toBe(10);
+    expect(new Set(members.map((m) => m.id)).size).toBe(members.length);
+    expect(new Set(members.map((m) => m.name)).size).toBe(members.length);
     for (const m of members) {
-      for (const v of Object.values(m)) expect(v.trim()).not.toBe('');
+      // faceOffset（任意・数値のオブジェクト）以外は、空でない文字列
+      const { faceOffset, ...rest } = m;
+      for (const v of Object.values(rest)) expect(v.trim()).not.toBe('');
+      if (faceOffset) {
+        expect(Number.isFinite(faceOffset.x)).toBe(true);
+        expect(Number.isFinite(faceOffset.y)).toBe(true);
+      }
     }
   });
   it('画像が実在し 200KB 以下', () => {

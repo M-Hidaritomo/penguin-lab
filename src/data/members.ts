@@ -6,6 +6,8 @@ export type Member = {
   tagline: string; // ひとこと
   career: string;
   image: string; // public からの相対パス（先頭スラッシュなし）
+  /** 顔の帯の丸で、顔が中央に来るように画像をずらす量（丸の幅に対する％。既定 0）。ずれる子だけ書く */
+  faceOffset?: { x: number; y: number };
 };
 
 // 組織図順

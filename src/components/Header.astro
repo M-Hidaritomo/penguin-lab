@@ -1,18 +1,22 @@
 ---
+import { products } from '../data/products';
+import { productsLabel } from '../lib/labels';
 import { withBase } from '../lib/url';
 import Paw from './Paw.astro';
 
 interface Props {
   /** トップページ以外（404 など）では、ページ内リンクの前にトップのパスを付ける */
   onHome?: boolean;
+  /** サービスの本数。0本のあいだ、ナビの正式名は「これからつくるもの」（セクション見出しと同じ） */
+  productCount?: number;
 }
-const { onHome = true } = Astro.props;
+const { onHome = true, productCount = products.length } = Astro.props;
 const prefix = onHome ? '' : withBase('');
 
 // short はスマホ（〜767px）だけの短い表示名。正式名は PC で表示する（表示されている側が読み上げ名になる）
 const links = [
   { href: '#about', label: '私たちについて', short: '私たち' },
-  { href: '#products', label: 'つくっているもの', short: 'つくるもの' },
+  { href: '#products', label: productsLabel(productCount), short: 'つくるもの' },
   { href: '#members', label: '社員紹介', short: '社員' },
   { href: '#notes', label: '開発ノート', short: 'ノート' },
 ];
@@ -69,6 +73,7 @@ const links = [
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 44px;
     min-height: 44px;
     padding: 0 6px;
     border-radius: var(--radius-pill);
