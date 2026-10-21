@@ -18,6 +18,7 @@ HTML を一時フォルダに作り、ヘッドレスの Chrome / Edge でスク
 検査に通っても、出力した PNG は必ず目で見て確認してからコミットすること。
 """
 import base64
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,7 +38,10 @@ BROWSERS = [
 W, H = 1200, 630
 MAX_BYTES = 300 * 1024
 BG = (0xF9, 0xF8, 0xF7)
-PENTA_BODY = (0x5E, 0x6B, 0x7C)
+PENTA_BOTTOM = 81  # ペンタの置き場所（画像の下端から 81px 上。12-7 の 56px から約 25px 上げた＝足元の影が収まる）
+PENTA_FOOT_MARGIN = 31  # 400px のペンタ画像の、足先より下の余白（実測）
+BOTTOM_EXPECT = H - PENTA_BOTTOM - PENTA_FOOT_MARGIN  # 外接矩形の下端の目安（518）
+PENTA_BODY =(0x5E, 0x6B, 0x7C)
 
 HTML = """<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:Z;font-weight:700;src:url('%(f)s/zen-maru-gothic-japanese-700-normal.woff2')}
@@ -48,7 +52,7 @@ html,body{margin:0;width:1200px;height:630px;background:#f9f8f7;color:#4a3728;fo
 .t1{position:absolute;left:80px;top:196px;font-size:56px;line-height:76px;letter-spacing:.02em}
 .t3{position:absolute;left:80px;top:380px;font-size:32px;line-height:44px;color:#6e5a4c}
 .paws{position:absolute;left:84px;top:500px;display:flex;gap:34px;color:#c9b8a0}
-img{position:absolute;right:80px;bottom:56px;width:400px;height:400px}
+img{position:absolute;right:80px;bottom:%(bottom)dpx;width:400px;height:400px}
 </style>
 <div class="t0">ぺんぎんラボ</div><div class="rule"></div>
 <div class="t1">AIの社員と、<br>会社をつくっています</div>
@@ -70,7 +74,9 @@ def verify(img: Image.Image) -> list:
     img = img.convert("RGB")
     problems = []
     right = img.crop((600, 0, W, H))
-    pixels = list(right.getdata())
+    raw = right.tobytes()  # getdata() は新しい Pillow で非推奨なので使わない
+    pixels = [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+    rw = W - 600
     total = len(pixels)
     non_bg = sum(1 for p in pixels if differs(p, BG, 12))
     ratio = non_bg / total
@@ -78,27 +84,28 @@ def verify(img: Image.Image) -> list:
     if ratio < 0.10:
         problems.append("ペンタがありません（右半分の非背景画素が 10% 未満）")
     # 手描きの体色は #5E6B7C より明るくばらつくので、色の一致ではなく「暗い画素（毛の部分）」で数える
-    body = sum(1 for p in pixels if max(p) < 160)
-    print(f"右半分の暗い画素（ペンタの毛）: {body}")
+    # 見出しの右端（約 651）と混ざらないよう、暗い画素も外接矩形も x 680 以降で数える
+    body = sum(1 for i, p in enumerate(pixels) if 600 + i % rw >= 680 and max(p) < 160)
+    print(f"x 680 以降の暗い画素（ペンタの毛）: {body}")
     if body < 5000:
         problems.append("ペンタの暗い画素（毛）が 5,000 未満です")
-    # 外接矩形（背景と違う画素の範囲）。見出しの右端（約 651）と混ざらないよう x 680 以降で見る
+    # 外接矩形（背景と違う画素の範囲）
     xs, ys = [], []
     for i, p in enumerate(pixels):
-        x = 600 + i % (W - 600)
+        x = 600 + i % rw
         if x >= 680 and differs(p, BG, 12):
             xs.append(x)
-            ys.append(i // (W - 600))
+            ys.append(i // rw)
     if not xs:
         problems.append("x 680 以降に何も描かれていません（ペンタがありません）")
     else:
         box = (min(xs), min(ys), max(xs), max(ys))
-        print(f"ペンタの外接矩形 (左,上,右,下): {box}  ← 目安: 左 700 前後、下 574 前後")
+        print(f"ペンタの外接矩形 (左,上,右,下): {box}  ← 目安: 左 700 前後、下 {BOTTOM_EXPECT} 前後")
         # 目安から大きく外れたら失敗（置き場所が違う／切れている）
         if not (680 <= box[0] <= 800):
             problems.append(f"外接矩形の左端 x={box[0]} が目安（700 前後）から外れています")
-        if not (520 <= box[3] <= 600):
-            problems.append(f"外接矩形の下端 y={box[3]} が目安（574 前後）から外れています")
+        if not (BOTTOM_EXPECT - 30 <= box[3] <= BOTTOM_EXPECT + 30):
+            problems.append(f"外接矩形の下端 y={box[3]} が目安（{BOTTOM_EXPECT} 前後）から外れています")
     return problems
 
 
@@ -122,29 +129,38 @@ def main() -> int:
             "f": FONTS.as_uri(),
             "img": data_uri,
             "paws": PAW * 3,
+            "bottom": PENTA_BOTTOM,
             "t3": f"AIの社員{count}名と代表の、小さな会社",
         }
         (tmp / "ogp.html").write_text(html, encoding="utf-8")
         out = Path(sys.argv[2]).resolve()
+        # 一時フォルダに撮って検査し、合格したときだけ出力先へ移す（古い画像を検査して OK になる事故を防ぐ）
+        shot = tmp / "shot.png"
         subprocess.run([browser, "--headless", "--disable-gpu", "--hide-scrollbars",
                         "--virtual-time-budget=3000",
-                        f"--window-size={W},{H}", f"--screenshot={out}", (tmp / "ogp.html").as_uri()],
+                        f"--window-size={W},{H}", f"--screenshot={shot}", (tmp / "ogp.html").as_uri()],
                        check=True, capture_output=True)
-    img = Image.open(sys.argv[2])
-    size = Path(sys.argv[2]).stat().st_size
-    print(f"ペンタ {penta.size} ogp {img.size} {size // 1024}KB")
-    problems = []
-    if img.size != (W, H):
-        problems.append(f"サイズが {img.size} です（{W}x{H} が必要）")
-    if size > MAX_BYTES:
-        problems.append(f"{size // 1024}KB で 300KB を超えています")
-    problems += verify(img)
-    if problems:
-        print("検証に失敗:")
-        for p in problems:
-            print(" -", p)
-        return 1
-    print("OK（画像を目で見て確認してからコミットしてください）")
+        if not shot.exists():
+            print("スクリーンショットが撮れませんでした")
+            return 1
+        img = Image.open(shot)
+        img.load()
+        size = shot.stat().st_size
+        print(f"ペンタ {penta.size} ogp {img.size} {size // 1024}KB")
+        problems = []
+        if img.size != (W, H):
+            problems.append(f"サイズが {img.size} です（{W}x{H} が必要）")
+        if size > MAX_BYTES:
+            problems.append(f"{size // 1024}KB で 300KB を超えています")
+        problems += verify(img)
+        if problems:
+            print("検証に失敗（出力先のファイルは変更していません）:")
+            for p in problems:
+                print(" -", p)
+            return 1
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(shot, out)
+    print(f"OK: {out}（画像を目で見て確認してからコミットしてください）")
     return 0
 
 

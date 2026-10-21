@@ -29,13 +29,10 @@ const konko = members.find((m) => m.id === 'konko');
           </p>
           <ol class="steps" aria-label="サービスができるまでの3ステップ">
             {prepSteps.map((s, i) => (
-              <>
-                {i > 0 && <li class="steps__arrow" aria-hidden="true">→</li>}
-                <li class="steps__item">
-                  <span class:list={['steps__pill', { 'steps__pill--now': i === prepCurrent }]} aria-current={i === prepCurrent ? 'step' : undefined}>{s}</span>
-                  {i === prepCurrent && <span class="steps__now">いまここ</span>}
-                </li>
-              </>
+              <li class="steps__item">
+                <span class:list={['steps__pill', { 'steps__pill--now': i === prepCurrent }]} aria-current={i === prepCurrent ? 'step' : undefined}>{s}</span>
+                {i === prepCurrent && <span class="steps__now">いまここ</span>}
+              </li>
             ))}
           </ol>
         </div>
@@ -111,16 +108,27 @@ const konko = members.find((m) => m.id === 'konko');
     list-style: none;
   }
   .steps__item {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-1);
   }
-  .steps__arrow {
-    display: flex;
-    align-items: center;
-    min-height: 38px;
+  /* 矢印は「次の札」の左に付く疑似要素。折り返しても札から離れず、行の端に矢印だけが残らない。
+     読み上げには出さない（代替テキストを空にする） */
+  .steps__item + .steps__item {
+    padding-left: 18px;
+  }
+  .steps__item + .steps__item::before {
+    content: '→';
+    content: '→' / '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 18px;
     color: var(--color-text-muted);
+    line-height: 38px;
+    text-align: center;
   }
   .steps__pill {
     display: inline-block;

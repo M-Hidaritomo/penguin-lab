@@ -32,7 +32,7 @@ if (feed.state !== 'unconfigured') await new Promise((resolve) => setTimeout(res
 <BaseLayout>
   <Header />
   <main id="main" tabindex="-1">
-    <Hero xUrl={siteConfig.xUrl} noteUrl={siteConfig.noteUrl} noteArticleCount={noteArticleCount} memberCount={members.length} />
+    <Hero xUrl={siteConfig.xUrl} noteUrl={siteConfig.noteUrl} noteArticleCount={noteArticleCount} memberCount={members.length} productCount={products.length} />
     <Facts memberCount={members.length} productCount={products.length} />
     <Faces members={members} />
     <About />

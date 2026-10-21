@@ -6,24 +6,23 @@ interface Props {
   members: readonly Member[];
 }
 const { members } = Astro.props;
+// 丸は装飾（画像は alt=""）。帯全体に説明を1つ付け、リンクは末尾の「社員紹介を見る」だけにする。
+// section に aria-label は付けない（付けるとランドマークの region が増えるため）
+const summary = `社員${members.length}名の顔（${members.map((m) => m.name).join('、')}）`;
 ---
-<section class="faces" id="faces" aria-label={`社員${members.length}名の顔`}>
+<section class="faces" id="faces">
   <div class="container">
-    <ul class="faces__list" data-reveal="card">
+    <ul class="faces__list" aria-hidden="true">
       {members.map((m) => (
-        <li>
-          <a
-            class="faces__item"
-            href="#members"
-            aria-label={`${m.name}（${m.role}）`}
-            title={m.name}
-            style={`--face-x:${m.faceOffset?.x ?? 0}%;--face-y:${m.faceOffset?.y ?? 0}%`}
-          >
-            <img src={withBase(m.image)} width="400" height="400" alt="" loading="lazy" />
-          </a>
+        <li
+          class="faces__item"
+          style={`--face-x:${m.faceOffset?.x ?? 0}%;--face-y:${m.faceOffset?.y ?? 0}%`}
+        >
+          <img src={withBase(m.image)} width="400" height="400" alt="" loading="lazy" />
         </li>
       ))}
     </ul>
+    <p class="visually-hidden">{summary}</p>
     <p class="faces__more"><a href="#members">社員紹介を見る →</a></p>
   </div>
 </section>
@@ -41,7 +40,7 @@ const { members } = Astro.props;
     padding: 0;
     list-style: none;
   }
-  /* 丸：幅いっぱいの正方形（スマホは最大 56px）。画像は顔に寄せて切り出す */
+  /* 丸：幅いっぱいの正方形（スマホは最大 56px）。画像は顔に寄せて切り出す。装飾なのでリンクにしない */
   .faces__item {
     position: relative;
     display: block;
@@ -62,10 +61,6 @@ const { members } = Astro.props;
     max-width: none;
     height: auto;
   }
-  .faces__item:hover,
-  .faces__item:focus-visible {
-    border-color: var(--color-accent);
-  }
   .faces__more {
     margin-top: var(--space-2);
     text-align: center;
@@ -77,11 +72,6 @@ const { members } = Astro.props;
     font-size: var(--text-small);
     font-weight: 700;
     text-decoration: underline;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .faces__item {
-      transition: border-color 0.15s ease;
-    }
   }
   @media (min-width: 768px) {
     .faces {

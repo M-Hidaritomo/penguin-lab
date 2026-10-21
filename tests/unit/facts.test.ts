@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { prepCurrent, prepSteps, startedFact } from '../../src/data/company';
 import { buildFacts, factText } from '../../src/lib/facts';
+import { introText } from '../../src/lib/intro';
 import { productsLabel } from '../../src/lib/labels';
 import { members } from '../../src/data/members';
 import { products } from '../../src/data/products';
@@ -38,6 +39,27 @@ describe('productsLabel（見出しとナビで共通）', () => {
   });
 });
 
+describe('introText（ヒーロー説明・description）', () => {
+  it('0本：選定中・まだ公開していません', () => {
+    const t = introText(10, 0);
+    expect(t).toBe(
+      'AIの社員10名と代表で運営する小さな会社です。最初のサービスは選定中で、まだ公開していません。選ぶ過程も、うまくいかなかったことも、XとnoteでAIで何かをつくる人と共有します。',
+    );
+  });
+  it('1本以上：「選定中」「まだ公開していません」が残らない（仮の文）', () => {
+    for (const n of [1, 2]) {
+      const t = introText(10, n);
+      expect(t).not.toContain('選定中');
+      expect(t).not.toContain('まだ公開していません');
+      expect(t).toContain('最初のサービスを公開しました。');
+      expect(t).not.toMatch(/たくさん|業界初|解決/);
+    }
+  });
+  it('社員数は引数から作る', () => {
+    expect(introText(7, 0)).toContain('AIの社員7名と代表');
+  });
+});
+
 describe('データと文言', () => {
   it('3ステップの「いま」は範囲内（今は 0＝調べる）', () => {
     expect(prepSteps).toEqual(['調べる', '選ぶ', 'つくって公開']);
@@ -45,8 +67,8 @@ describe('データと文言', () => {
     expect(prepCurrent).toBeLessThan(prepSteps.length);
   });
   it('description の社員数は members.length から作られる', () => {
+    expect(siteConfig.description).toBe(introText(members.length, products.length));
     expect(siteConfig.description).toContain(`AIの社員${members.length}名と代表で運営する小さな会社です。`);
-    expect(siteConfig.description).toContain('最初のサービスは選定中で、まだ公開していません。');
   });
   it('OGP の画像ファイル名は ogp-v2.png、alt に見出しの文言が入る', () => {
     expect(siteConfig.ogImageFile).toBe('ogp-v2.png');

@@ -113,11 +113,10 @@ def main() -> int:
             problems.append(f"四隅が透明ではありません {corners}")
         if a.getpixel((200, 230)) < 250:
             problems.append("中央付近（体）が透明です")
-        top = a.crop((0, 0, 400, 6)).getbbox()
         hist = a.histogram()
         semi = sum(hist[1:255])
         print(f"半透明の画素: {semi} 、透明: {hist[0]} 、不透明: {hist[255]}")
-        if top and a.crop((0, 0, 400, 6)).getextrema()[1] > 20:
+        if a.crop((0, 0, 400, 6)).getextrema()[1] > 20:
             problems.append("上端が切れています")
 
     if args.preview:
@@ -127,7 +126,9 @@ def main() -> int:
         print(f"確認用の画像: {args.preview}（毛の縁に明るい縁取りが出ていないか、目で見てください）")
 
     if problems:
-        print("検証に失敗:")
+        check.close()
+        out.unlink(missing_ok=True)  # 失敗した画像を残さない（あとのテストが通ってしまうのを防ぐ）
+        print("検証に失敗（出力ファイルを削除しました）:")
         for p in problems:
             print(" -", p)
         return 1

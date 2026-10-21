@@ -187,13 +187,19 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h.indexOf("classList.add('js-motion')")).toBeLessThan(h.indexOf('</head>'));
   });
 
-  it('data-reveal が付いている（事実の帯・顔の帯・見出し・カード）。ヒーローには付けない', () => {
+  it('data-reveal が付いている（見出し・カード）。最初の画面にかかるヒーロー・事実の帯・顔の帯には付けない', () => {
     const h = html();
     const count = (re: RegExp) => (h.match(re) ?? []).length;
-    expect(count(/\bdata-reveal(?=[\s>=])/g)).toBeGreaterThanOrEqual(4 + 4 + members.length + 2); // 見出し4 + 説明 + カード + 帯2
-    expect(count(/\bdata-reveal="card"/g)).toBeGreaterThanOrEqual(4 + members.length + 1 + 1); // 行動指針4 + 社員 + 選定中カード + 顔の帯
-    expect(h).toMatch(/<ul class="facts__list"[^>]*data-reveal/);
-    expect(h).toMatch(/<ul class="faces__list"[^>]*data-reveal="card"/);
+    expect(count(/\bdata-reveal(?=[\s>=])/g)).toBeGreaterThanOrEqual(4 + 4 + members.length); // 見出し4 + 説明 + カード
+    expect(count(/\bdata-reveal="card"/g)).toBeGreaterThanOrEqual(4 + members.length + 1); // 行動指針4 + 社員 + 選定中カード
+    const top = h.slice(h.indexOf('id="hero"'), h.indexOf('id="about"')); // ヒーロー〜顔の帯
+    expect(top).toContain('id="facts"');
+    expect(top).toContain('id="faces"');
+    expect(top).not.toContain('data-reveal');
+    // 顔の帯：丸は装飾（リンクなし）、section に aria-label なし
+    const faces = h.slice(h.indexOf('id="faces"'), h.indexOf('id="about"'));
+    expect(faces).not.toMatch(/aria-label/);
+    expect((faces.match(/<a /g) ?? []).length).toBe(1);
     // 社員カードすべてが対象
     expect(count(/<li class="member-card"[^>]*data-reveal="card"/g)).toBe(members.length);
   });

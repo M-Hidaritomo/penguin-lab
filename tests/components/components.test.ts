@@ -206,6 +206,17 @@ describe('Hero', () => {
     const three = await render(Hero, { xUrl: X, noteUrl: NOTE, memberCount: 3 });
     expect(three).toContain('AIの社員3名と代表で運営する');
   });
+  it('サービスが1本以上になったら、説明文に「選定中」「まだ公開していません」が残らない', async () => {
+    const zero = await render(Hero, { xUrl: X, noteUrl: NOTE, productCount: 0 });
+    expect(zero).toContain('最初のサービスは選定中で、まだ公開していません。');
+    for (const n of [1, 3]) {
+      const html = await render(Hero, { xUrl: X, noteUrl: NOTE, productCount: n });
+      expect(html).not.toContain('選定中');
+      expect(html).not.toContain('まだ公開していません');
+      expect(html).toContain('最初のサービスを公開しました。');
+      expect(html).toContain(`AIの社員${members.length}名と代表で運営する小さな会社です。`);
+    }
+  });
   it('主ボタン「Xでフォローする」と副ボタン「noteを見る」は新しいタブ。旧ボタンはない', async () => {
     const html = await render(Hero, { xUrl: X, noteUrl: NOTE });
     expect(html).toMatch(/<a class="btn" href="https:\/\/x\.com\/a" target="_blank" rel="noopener noreferrer"[^>]*>\s*Xでフォローする/);
@@ -256,6 +267,10 @@ describe('Facts（事実の帯）', () => {
     expect(text(html)).toContain('公開サービス 2本');
     expect(text(html)).not.toContain('選定中');
   });
+  it('最初の画面にかかる帯なので motion の対象にしない', async () => {
+    const html = await render(Facts, { memberCount: 10, productCount: 0 });
+    expect(html).not.toContain('data-reveal');
+  });
   it('aria-label 付きの区画で、数字以外のコピーを増やさない', async () => {
     const html = await render(Facts, { memberCount: 10, productCount: 0 });
     expect(html).toContain('aria-label="ぺんぎんラボの現在の状況"');
@@ -264,19 +279,25 @@ describe('Facts（事実の帯）', () => {
 });
 
 describe('Faces（みんなの顔の帯）', () => {
-  it('人数ぶんの丸。#members へのリンクで、aria-label に名前と役職。画像は alt=""', async () => {
+  it('丸は装飾（リンクにしない・alt=""・読み上げから外す）。リンクは末尾の「社員紹介を見る →」だけ', async () => {
     const html = await render(Faces, { members });
     expect(count(html, 'class="faces__item"')).toBe(members.length);
-    for (const m of members) expect(html).toContain(`aria-label="${m.name}（${m.role}）"`);
-    expect(count(html, 'href="#members"')).toBe(members.length + 1); // 丸＋「社員紹介を見る →」
-    expect(html).toContain('社員紹介を見る →');
     expect(count(html, 'alt=""')).toBe(members.length);
-    expect(html).toContain(`aria-label="社員${members.length}名の顔"`);
+    expect(count(html, '<a ')).toBe(1);
+    expect(count(html, 'href="#members"')).toBe(1);
+    expect(html).toContain('社員紹介を見る →');
+    expect(html).toMatch(/<ul class="faces__list"[^>]*aria-hidden="true"/);
   });
-  it('リスト全体を1つとして motion の対象にする（丸は1つずつ動かさない）', async () => {
+  it('帯全体に説明が1つ（人数と名前）。section に aria-label を付けない（region を増やさない）', async () => {
     const html = await render(Faces, { members });
-    expect(count(html, 'data-reveal')).toBe(1);
-    expect(html).toContain('data-reveal="card"');
+    expect(html).toContain(`社員${members.length}名の顔（${members.map((m) => m.name).join('、')}）`);
+    expect(html).toMatch(/<p class="visually-hidden"/);
+    expect(html).not.toMatch(/<section[^>]*aria-label/);
+    expect(html).not.toContain('aria-labelledby');
+  });
+  it('最初の画面にかかる帯なので motion の対象にしない（JS を待たず見える）', async () => {
+    const html = await render(Faces, { members });
+    expect(html).not.toContain('data-reveal');
   });
   it('faceOffset があれば CSS 変数で顔の位置をずらす（既定は 0）', async () => {
     const html = await render(Faces, {

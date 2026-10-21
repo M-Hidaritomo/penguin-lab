@@ -1,6 +1,8 @@
 ---
 import { siteConfig } from '../config';
 import { members } from '../data/members';
+import { products } from '../data/products';
+import { introText } from '../lib/intro';
 import { isSafeHttpUrl, withBase } from '../lib/url';
 import Paw from './Paw.astro';
 
@@ -11,12 +13,15 @@ interface Props {
   noteArticleCount?: number;
   /** 社員の人数（説明文に入れる）。既定は members.length */
   memberCount?: number;
+  /** 公開サービスの本数。説明文の「選定中」「まだ公開していません」は0本のときだけ。既定は products.length */
+  productCount?: number;
 }
 const {
   xUrl = siteConfig.xUrl,
   noteUrl = siteConfig.noteUrl,
   noteArticleCount = 0,
   memberCount = members.length,
+  productCount = products.length,
 } = Astro.props;
 
 const noteLabel = noteArticleCount > 0 ? 'noteで読む' : 'noteを見る';
@@ -45,7 +50,7 @@ const noteLabel = noteArticleCount > 0 ? 'noteで読む' : 'noteを見る';
         <span>AIの社員と、</span><span>会社をつくっています</span>
       </h1>
       <p class="lead hero__desc">
-        ぺんぎんラボは、AIの社員{memberCount}名と代表で運営する小さな会社です。最初のサービスは選定中で、まだ公開していません。選ぶ過程も、うまくいかなかったことも、XとnoteでAIで何かをつくる人と共有します。
+        {`ぺんぎんラボは、${introText(memberCount, productCount)}`}
       </p>
       <div class="hero__actions">
         {isSafeHttpUrl(xUrl) ? (
@@ -108,9 +113,9 @@ const noteLabel = noteArticleCount > 0 ? 'noteで読む' : 'noteを見る';
     left: 20%;
     bottom: 10px;
     width: 60%;
-    height: 12px;
+    height: 10px;
     border-radius: 50%;
-    background: rgba(74, 55, 40, 0.14);
+    background: rgba(63, 90, 120, 0.16);
     z-index: -1;
   }
   /* スマホ：足あとは2個、円の左に出す（1個目は 768px〜だけ） */
