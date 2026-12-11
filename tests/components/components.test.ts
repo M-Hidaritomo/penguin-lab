@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import Footer from '../../src/components/Footer.astro';
+import Header from '../../src/components/Header.astro';
 import Members from '../../src/components/Members.astro';
 import NoteSection from '../../src/components/NoteSection.astro';
 import Products from '../../src/components/Products.astro';
@@ -14,42 +15,60 @@ const articles = (n: number) =>
     publishedAt: `2026-10-0${9 - i}T15:30:00.000Z`,
   }));
 const count = (html: string, s: string) => html.split(s).length - 1;
+const product = { name: 'テストの作品', summary: '小さなゲームです。', url: 'https://example.com/' };
 
-describe('Products', () => {
-  const WIP = '1本目のサービスを開発中です。公開したらここでお知らせします';
-  it('空 → 開発中カード1枚', async () => {
+describe('Products（つくったもの）', () => {
+  it('0本 → セクションを出さない', async () => {
     const html = await render(Products, { products: [] });
-    expect(count(html, WIP)).toBe(1);
-    expect(html).toContain('products-wip');
+    expect(html).not.toContain('id="products"');
+    expect(html).not.toContain('つくったもの');
   });
-  it('1件以上 → サービスカードのみ', async () => {
-    const html = await render(Products, {
-      products: [{ name: 'テストサービス', summary: '面倒を解決します。', url: 'https://example.com/', status: '公開中' }],
-    });
-    expect(html).not.toContain(WIP);
-    expect(html).toContain('テストサービス');
-    expect(html).toContain('公開中');
+  it('1本 → カードと「遊ぶ」リンク（新しいタブ）', async () => {
+    const html = await render(Products, { products: [product] });
+    expect(html).toContain('id="products"');
+    expect(html).toContain('テストの作品');
+    expect(html).toContain('小さなゲームです。');
     expect(html).toContain('href="https://example.com/"');
     expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('（新しいタブで開きます）');
   });
   it('不正な url はリンクを出さない', async () => {
-    const html = await render(Products, {
-      products: [{ name: 'X', summary: 's', url: 'javascript:alert(1)' }],
-    });
+    const html = await render(Products, { products: [{ ...product, url: 'javascript:alert(1)' }] });
     expect(html).not.toContain('javascript:');
-    expect(html).not.toContain('見る →');
+    expect(html).not.toContain('遊ぶ');
+  });
+});
+
+describe('Header', () => {
+  it('作品0本 → 研究員・ノートだけ', async () => {
+    const html = await render(Header, { hasProducts: false, hasNotes: true });
+    expect(html).not.toContain('href="#products"');
+    expect(html.indexOf('href="#members"')).toBeLessThan(html.indexOf('href="#notes"'));
+    expect(html).toContain('ぺんぎんラボ');
+  });
+  it('作品1本以上 → 先頭に「つくったもの」', async () => {
+    const html = await render(Header, { hasProducts: true, hasNotes: true });
+    expect(html.indexOf('href="#products"')).toBeGreaterThan(0);
+    expect(html.indexOf('href="#products"')).toBeLessThan(html.indexOf('href="#members"'));
+  });
+  it('note 未設定 → ノートのリンクを出さない', async () => {
+    const html = await render(Header, { hasProducts: false, hasNotes: false });
+    expect(html).not.toContain('href="#notes"');
   });
 });
 
 describe('Members', () => {
-  it('10枚・組織図順・alt あり', async () => {
+  it('10枚・仕様の順・名前・動物・ひとこと・alt', async () => {
     const html = await render(Members, { members });
-    expect(count(html, '<li class="member-card"')).toBe(10);
-    const pos = members.map((m) => html.indexOf(`alt="${m.name}（${m.motif}）のイラスト"`));
+    expect(count(html, '<li class="card"')).toBe(10);
+    const pos = members.map((m) => html.indexOf(`alt="${m.name}（${m.animal}の着ぐるみ）"`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((x, y) => x - y)).toEqual(pos);
-    for (const m of members) expect(html).toContain(`alt="${m.name}（${m.motif}）のイラスト"`);
-    expect(html).toContain('ぺんぎんラボの社員は、代表と一緒に働くAIのキャラクターです。');
+    for (const m of members) {
+      expect(html).toContain(m.word);
+      expect(html).toContain(`members/${m.id}.webp`);
+    }
+    expect(html).toContain('ぺんぎんラボにいる、動物の着ぐるみを着た10人です。');
   });
 });
 
@@ -57,48 +76,43 @@ describe('NoteSection', () => {
   const noteUrl = 'https://note.com/test';
   const run = (feed: NoteFeedResult, url = noteUrl) => render(NoteSection, { feed, noteUrl: url });
 
-  it('5件', async () => {
-    const html = await run({ state: 'fresh', articles: articles(5) });
-    expect(count(html, 'class="article"')).toBe(5);
-    expect(html).toContain('2026年10月10日');
-    expect(html).toContain('noteで読む →');
-    expect(count(html, 'target="_blank"')).toBe(6);
-    expect(count(html, 'rel="noopener noreferrer"')).toBe(6);
+  it('記事あり → 一覧（YYYY.MM.DD）と「note で読む」', async () => {
+    const html = await run({ state: 'fresh', articles: articles(3) });
+    expect(count(html, 'class="article"')).toBe(3);
+    expect(html).toContain('2026.10.10');
+    expect(html).toContain('note で読む');
+    expect(count(html, 'target="_blank"')).toBe(4);
+    expect(count(html, 'rel="noopener noreferrer"')).toBe(4);
   });
-  it('準備中（ボタン・リンクなし）', async () => {
-    const html = await run({ state: 'unconfigured' }, '');
-    expect(html).toContain('準備中です。noteでの発信を始めたら、ここに新着を表示します。');
-    expect(html).not.toContain('<a ');
+  it('キャッシュの記事も出す', async () => {
+    const html = await run({ state: 'cached', articles: articles(2), reason: 'x' });
+    expect(count(html, 'class="article"')).toBe(2);
   });
-  it('noteで読むのみ', async () => {
+  it('0件・取得失敗 → 一覧なしで「note を見る」だけ', async () => {
     for (const feed of [{ state: 'link-only', reason: 'x' }, { state: 'fresh', articles: [] }] as NoteFeedResult[]) {
       const html = await run(feed);
-      expect(html).toContain('noteで読む →');
+      expect(html).toContain('記事は note にまとめています。');
+      expect(html).toContain('note を見る');
       expect(html).not.toContain('class="article"');
     }
   });
-  it('1〜4件・キャッシュ表示', async () => {
-    const html = await run({ state: 'cached', articles: articles(2), reason: 'x' });
-    expect(count(html, 'class="article"')).toBe(2);
-    expect(html).toContain('noteで読む →');
+  it('note 未設定 → セクションを出さない', async () => {
+    const html = await run({ state: 'unconfigured' }, '');
+    expect(html).not.toContain('id="notes"');
   });
 });
 
 describe('Footer', () => {
-  it('両方空でも「準備中」', async () => {
-    const html = await render(Footer, { xUrl: '', noteUrl: '', year: 2026 });
-    expect(html).toContain('X（準備中）');
-    expect(html).not.toContain('sns__icon');
-    expect(html).toContain('note（準備中）');
-    expect(html).not.toContain('<a ');
+  it('URL あり → X・note のリンクと ©', async () => {
+    const html = await render(Footer, { xUrl: 'https://x.com/a', noteUrl: 'https://note.com/a', year: 2026 });
+    expect(html).toContain('href="https://x.com/a"');
+    expect(html).toContain('href="https://note.com/a"');
+    expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('© 2026 ぺんぎんラボ');
   });
-  it('設定時はリンク', async () => {
-    const html = await render(Footer, { xUrl: 'https://x.com/a', noteUrl: 'https://note.com/a' });
-    expect(html).toContain('href="https://x.com/a"');
-    expect(html).not.toContain('sns__icon');
-    expect(html).toContain('href="https://note.com/a"');
-    expect(html).not.toContain('準備中');
-    expect(html).toContain('rel="noopener noreferrer"');
+  it('URL 空 → リンクなしで © だけ', async () => {
+    const html = await render(Footer, { xUrl: '', noteUrl: '', year: 2026 });
+    expect(html).not.toContain('<a ');
+    expect(html).toContain('© 2026 ぺんぎんラボ');
   });
 });

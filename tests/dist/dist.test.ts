@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { forbiddenWords, toneWords } from './forbidden-words';
+import { companyWords, forbiddenWords, toneWords } from './forbidden-words';
 
 const root = process.cwd();
 const dist = path.join(root, 'dist');
@@ -22,16 +22,20 @@ describe('dist（npm run build の後に実行）', () => {
     expect(existsSync(path.join(dist, 'index.html'))).toBe(true);
   });
 
-  it('logo.png と favicon.svg が dist にある', () => {
-    expect(existsSync(path.join(dist, 'logo.png'))).toBe(true);
-    expect(existsSync(path.join(dist, 'favicon.svg'))).toBe(true);
+  it('アイコン一式が dist にある', () => {
+    for (const f of ['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'brand/penta-icon.webp']) {
+      expect(existsSync(path.join(dist, f)), f).toBe(true);
+    }
   });
 
-  const html = () => read(path.join(dist, 'index.html'));
+  // Astro のスコープ属性（data-astro-cid-xxx）を外して、文言をそのまま探せるようにする
+  const html = () => read(path.join(dist, 'index.html')).replace(/ data-astro-cid-[a-z0-9]+/g, '');
 
-  it('7セクションが仕様の順に並ぶ', () => {
+  it('作品0本：つくったもの無しで、仕様の順に並ぶ', () => {
     const h = html();
-    const ids = ['site-header', 'hero', 'about', 'products', 'members', 'notes', 'site-footer'];
+    expect(h).not.toContain('id="products"');
+    expect(h).not.toContain('href="#products"');
+    const ids = ['site-header', 'main', 'hero', 'members', 'notes', 'site-footer'];
     const pos = ids.map((id) => h.indexOf(`id="${id}"`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
@@ -51,6 +55,8 @@ describe('dist（npm run build の後に実行）', () => {
       const text = read(f).toLowerCase();
       for (const w of forbiddenWords) if (text.includes(w.toLowerCase())) hits.push(`${f}: ${w.length}文字の禁止語`);
       for (const w of toneWords) if (text.includes(w)) hits.push(`${f}: ${w}`);
+      const raw = read(f); // 大文字・小文字を区別する（"forceObject" などの中の ceo を拾わない）
+      for (const w of companyWords) if (raw.includes(w)) hits.push(`${f}: ${w}`);
     }
     expect(hits).toEqual([]);
   });
@@ -63,10 +69,22 @@ describe('dist（npm run build の後に実行）', () => {
     ];
     for (const f of files) expect(read(f), f).not.toContain('ペンギンラボ');
     const h = html();
-    expect(h).toMatch(/<title>ぺんぎんラボ/);
-    expect(h).toMatch(/<img[^>]*alt="ぺんぎんラボ"/);
+    expect(h).toContain('<title>ぺんぎんラボ</title>');
     expect(h).toContain('© ' + new Date().getFullYear() + ' ぺんぎんラボ');
-    expect(h).toContain('10人のチーム');
+  });
+
+  it('仕様4章の文言・スキップリンクがある', () => {
+    const h = html();
+    for (const t of [
+      'つくりたいものを、つくって出す。小さなゲームやツールを作っているところです。',
+      '<h1 id="hero-title">ぺんぎんラボ</h1>',
+      'つくりたいものを、つくって出す。</p>',
+      '小さなゲームやツールを作っています。できたものから、ここで公開します。',
+      '研究員たち',
+      'ぺんぎんラボにいる、動物の着ぐるみを着た10人です。',
+      'property="og:image:alt" content="ぺんぎんラボの研究員たち"',
+      'href="#main"',
+    ]) expect(h, t).toContain(t);
   });
 
   it('title・description・OGP がある（og:image は絶対URL）', () => {
@@ -79,10 +97,11 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h).toContain('name="twitter:card" content="summary_large_image"');
   });
 
-  it('すべての img に空でない alt がある', () => {
+  it('すべての img に alt がある。研究員の10枚は中身あり、飾り（一列・ロゴ）は空', () => {
     const imgs = html().match(/<img\b[^>]*>/g) ?? [];
-    expect(imgs.length).toBeGreaterThanOrEqual(10);
-    for (const tag of imgs) expect(tag).toMatch(/\balt="[^"]+"/);
+    for (const tag of imgs) expect(tag).toMatch(/\balt="[^"]*"/);
+    expect(imgs.filter((t) => /alt="[^"]+の着ぐるみ）"/.test(t))).toHaveLength(10);
+    expect(imgs.filter((t) => /alt=""/.test(t))).toHaveLength(11);
   });
 
   it('/ で始まる src・href・CSS の url() が base で始まり、参照先が実在する', () => {

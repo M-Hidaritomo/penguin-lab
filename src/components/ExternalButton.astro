@@ -1,0 +1,10 @@
+---
+interface Props {
+  href: string;
+  variant: 'main' | 'sub';
+}
+const { href, variant } = Astro.props;
+---
+<a class={`btn btn--${variant}`} href={href} target="_blank" rel="noopener noreferrer">
+  <slot /><span class="visually-hidden">（新しいタブで開きます）</span>
+</a>

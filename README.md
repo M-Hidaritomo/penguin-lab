@@ -1,6 +1,6 @@
 # ぺんぎんラボ 公式サイト
 
-ぺんぎんラボの会社紹介ページ（1ページ構成）のソースです。Astro で静的に生成し、GitHub Pages で公開します。
+ぺんぎんラボの HP（1ページ構成）のソースです。作ったものと研究員を見せる入口です。仕様は `docs/product/website-spec.md`、デザインは `docs/design/website-2026-12.md`（リポジトリ penguin-lab 側）。Astro で静的に生成し、GitHub Pages で公開します。
 
 ## ローカルで動かす
 
@@ -25,19 +25,20 @@ GitHub Pages のサブパスで確認する場合：`BASE_PATH=/<リポジトリ
 | ファイル | 内容 |
 |---|---|
 | `src/config.ts` | サイト名・説明・X と note の URL |
-| `src/data/members.ts` | 社員紹介 |
-| `src/data/products.ts` | つくっているもの（空のとき「開発中」カードを表示） |
-| `src/data/company.ts` | ミッション・行動指針 |
+| `src/data/members.ts` | 研究員（名前・動物・ひとこと・色） |
+| `src/data/products.ts` | つくったもの（公開した作品だけ。空のときはセクションもヘッダーのリンクも出さない） |
 
-note の URL を `src/config.ts` の `noteUrl` に入れると、ビルド時に RSS から新着5件を取得して「開発ノート」に表示します。取得に失敗した場合は前回の取得結果を表示し、ビルドは止まりません（`NOTE_FEED_OFFLINE=1` で取得せずに確認できます）。
+note の URL を `src/config.ts` の `noteUrl` に入れると、ビルド時に RSS から新着3件を取得して「ノート」に表示します。取得に失敗した場合は前回の取得結果を表示し、ビルドは止まりません（`NOTE_FEED_OFFLINE=1` で取得せずに確認できます）。
 
 ## 公開
 
 `main` への push と、毎日 JST 6:00 に GitHub Actions がビルドして GitHub Pages へ公開します（`.github/workflows/deploy.yml`）。
 
-## 社員イラストの再生成
+## 画像の作り直し
+
+研究員の切り抜き（`public/members/`）・アイコン・OGP 画像は、キャラクターシートとアイコンの元絵から作ります。シートを差し替えたら実行してください（Pillow と、Chrome か Edge が必要）。
 
 ```
 python -m pip install -r scripts/requirements.txt
-python scripts/crop_members.py <元画像のパス> public/members
+python scripts/make_images.py
 ```

@@ -1,7 +1,6 @@
 ---
 import { siteConfig } from '../config';
 import { isSafeHttpUrl } from '../lib/url';
-import Paw from './Paw.astro';
 
 interface Props {
   xUrl?: string;
@@ -9,81 +8,64 @@ interface Props {
   year?: number;
 }
 const { xUrl = siteConfig.xUrl, noteUrl = siteConfig.noteUrl, year = new Date().getFullYear() } = Astro.props;
-
 const items = [
   { name: 'X', url: xUrl },
   { name: 'note', url: noteUrl },
-];
+].filter((s) => isSafeHttpUrl(s.url));
 ---
 <footer class="site-footer" id="site-footer">
-  <div class="container footer__inner">
-    <ul class="sns">
-      {items.map((s) => (
-        <li>
-          {isSafeHttpUrl(s.url) ? (
-            <a class="sns__item" href={s.url} target="_blank" rel="noopener noreferrer">
-              <span>{s.name}<span class="visually-hidden">（新しいタブで開きます）</span></span>
+  <div class="wrap site-footer__inner">
+    <small>© {year} ぺんぎんラボ</small>
+    {items.length > 0 && (
+      <ul>
+        {items.map((s) => (
+          <li>
+            <a href={s.url} target="_blank" rel="noopener noreferrer">
+              {s.name}<span class="visually-hidden">（新しいタブで開きます）</span>
             </a>
-          ) : (
-            <span class="sns__item sns__item--off" aria-disabled="true">
-              <span>{s.name}（準備中）</span>
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-    <p class="small copyright">
-      <Paw size={12} rotate={-15} />
-      <span>© {year} ぺんぎんラボ</span>
-      <Paw size={12} rotate={15} />
-    </p>
+          </li>
+        ))}
+      </ul>
+    )}
   </div>
 </footer>
 <style>
   .site-footer {
     padding-block: 40px;
-    background: var(--color-bg-alt);
+    background: var(--accent);
+    color: var(--on-accent);
   }
-  .footer__inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-  }
-  .sns {
+  .site-footer__inner {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-3);
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  small {
+    font-size: 14px;
+  }
+  ul {
+    display: flex;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .sns__item {
+  a {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     min-height: 44px;
-    padding: 0 24px;
-    border: var(--border-card);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-weight: 700;
+    padding: 0 16px;
+    border: 1px solid color-mix(in srgb, #fff 50%, transparent);
+    border-radius: 999px;
+    color: var(--on-accent);
     text-decoration: none;
   }
-  a.sns__item:hover {
-    background: var(--color-accent-soft);
+  a:hover {
+    background: var(--accent-hover);
   }
-  .sns__item--off {
-    border: 1.5px dashed var(--color-text-muted);
-    background: transparent;
-    color: var(--color-text-muted);
-  }
-  .copyright {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--color-text-muted);
+  a:focus-visible {
+    outline-color: var(--on-accent);
   }
 </style>
