@@ -11,7 +11,7 @@ const { members } = Astro.props;
 <section class="band members" id="members" aria-labelledby="members-title">
   <div class="wrap">
     <h2 id="members-title">研究員たち</h2>
-    <p class="sec-lead">ぺんぎんラボにいる、動物の着ぐるみを着た10人です。</p>
+    <p class="sec-lead">ぺんぎんラボにいる、動物の着ぐるみを着た10人です。これから作るゲームやツールにも出てくる予定です。</p>
     <ul class="grid">
       {members.map((m) => (
         <li class="card" style={`--c:${m.color}`}>
@@ -29,6 +29,10 @@ const { members } = Astro.props;
 <style>
   .members {
     background: var(--floor);
+  }
+  /* すぐ上の「やっていること」と同じ床の色なので、上の余白を二重にしない */
+  :global(.doing) + .members {
+    padding-top: 0;
   }
   .grid {
     display: grid;
