@@ -54,11 +54,11 @@ def body_mask(region: Image.Image, ref) -> Image.Image:
     return lm.filter(ImageFilter.MaxFilter(GROW * 2 + 1))
 
 
-def make(sheet: Image.Image):
+def make(sheet: Image.Image, search=SEARCH):
     ref = paper_of(sheet)
-    region = sheet.crop(SEARCH)
+    region = sheet.crop(search)
     own = body_mask(region, ref)
-    region = sheet.crop(SEARCH)
+    region = sheet.crop(search)
     ink = cm.ink_mask(region, ref, THRESHOLD)
     x0, y0, x1, y1 = ImageChops.multiply(own.filter(ImageFilter.MinFilter(GROW * 2 + 1)), ink).getbbox()
     win = round(cm.SIZE / SCALE)

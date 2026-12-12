@@ -15,16 +15,16 @@ const hasNoteUrl = isSafeHttpUrl(noteUrl);
 <section class="section" id="notes" aria-labelledby="notes-title">
   <div class="container">
     <SectionHeading id="notes-title">開発ノート</SectionHeading>
-    <p class="lead notes__lead">開発の過程は note に書いています。新着はこちら。</p>
+    <p class="lead notes__lead" data-reveal data-reveal-delay="0.08">開発の過程は note に書いています。新着はこちら。</p>
 
     {feed.state === 'unconfigured' ? (
-      <div class="placeholder-card" data-testid="notes-preparing">
+      <div class="placeholder-card" data-reveal="card" data-testid="notes-preparing">
         <p class="lead">準備中です。noteでの発信を始めたら、ここに新着を表示します。</p>
       </div>
     ) : (
       <>
         {articles.length > 0 && (
-          <ul class="article-list" data-testid="notes-list">
+          <ul class="article-list" data-reveal="card" data-testid="notes-list">
             {articles.map((a) => (
               <li>
                 <a class="article" href={a.url} target="_blank" rel="noopener noreferrer">
@@ -39,7 +39,7 @@ const hasNoteUrl = isSafeHttpUrl(noteUrl);
         )}
         {hasNoteUrl && (
           <p class={articles.length > 0 ? 'notes__more' : 'notes__more notes__more--only'}>
-            <a class="btn" href={noteUrl} target="_blank" rel="noopener noreferrer">
+            <a class="btn" href={noteUrl} target="_blank" rel="noopener noreferrer" data-reveal data-reveal-delay="0.1">
               noteで読む →<span class="visually-hidden">（新しいタブで開きます）</span>
             </a>
           </p>
@@ -83,6 +83,15 @@ const hasNoteUrl = isSafeHttpUrl(noteUrl);
   }
   .article:hover {
     background: rgba(220, 229, 238, 0.5);
+  }
+  /* リストの overflow: hidden で外側が切れるので、枠は内側に引く */
+  .article:focus-visible {
+    outline-offset: -4px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .article {
+      transition: background-color 0.15s ease;
+    }
   }
   .article__date {
     grid-area: date;

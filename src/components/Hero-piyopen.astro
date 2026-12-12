@@ -1,0 +1,233 @@
+---
+import { siteConfig } from '../config';
+import { members } from '../data/members';
+import { products } from '../data/products';
+import { introText } from '../lib/intro';
+import { isSafeHttpUrl, withBase } from '../lib/url';
+import Paw from './Paw.astro';
+
+interface Props {
+  xUrl?: string;
+  noteUrl?: string;
+  /** note の記事の数。1本以上になったら副ボタンを「noteで読む」にする */
+  noteArticleCount?: number;
+  /** 社員の人数（説明文に入れる）。既定は members.length */
+  memberCount?: number;
+  /** 公開サービスの本数。説明文の「選定中」「まだ公開していません」は0本のときだけ。既定は products.length */
+  productCount?: number;
+}
+const {
+  xUrl = siteConfig.xUrl,
+  noteUrl = siteConfig.noteUrl,
+  noteArticleCount = 0,
+  memberCount = members.length,
+  productCount = products.length,
+} = Astro.props;
+
+const noteLabel = noteArticleCount > 0 ? 'noteで読む' : 'noteを見る';
+---
+<section class="hero section" id="hero" aria-labelledby="hero-title">
+  <div class="container hero__inner">
+    <div class="hero__art">
+      <div class="hero__img">
+        <span class="hero__disc" aria-hidden="true"></span>
+        <img
+          src={withBase('members/penta-hero.webp')}
+          width="400"
+          height="400"
+          alt="ぺんぎんラボのマスコット、ペンタ。青いチェックのマフラーをしたペンギン"
+        />
+        <span class="hero__shadow" aria-hidden="true"></span>
+      </div>
+      <div class="hero__paws" aria-hidden="true">
+        <Paw size={22} rotate={-100} />
+        <Paw size={22} rotate={-85} />
+        <Paw size={22} rotate={-100} />
+      </div>
+    </div>
+    <div class="hero__text">
+      <h1 id="hero-title" class="hero__title">
+        <span>AIの社員と、</span><span>会社をつくっています</span>
+      </h1>
+      <p class="lead hero__desc">
+        {`ぺんぎんラボは、${introText(memberCount, productCount)}`}
+      </p>
+      <div class="hero__actions">
+        {isSafeHttpUrl(xUrl) ? (
+          <a class="btn" href={xUrl} target="_blank" rel="noopener noreferrer">
+            Xでフォローする<span class="visually-hidden">（新しいタブで開きます）</span>
+          </a>
+        ) : (
+          <span class="btn btn--off" aria-disabled="true">Xでフォローする（準備中）</span>
+        )}
+        {isSafeHttpUrl(noteUrl) ? (
+          <a class="btn btn--secondary" href={noteUrl} target="_blank" rel="noopener noreferrer">
+            {noteLabel}<span class="visually-hidden">（新しいタブで開きます）</span>
+          </a>
+        ) : (
+          <span class="btn btn--off" aria-disabled="true">{noteLabel}（準備中）</span>
+        )}
+      </div>
+      <p class="small hero__note">Xでは平日1投稿、noteでは月2本を目標に発信しています</p>
+    </div>
+  </div>
+</section>
+<style>
+  /* ヒーローは JS の読み込みを待たず、最初から見える（motion の対象にしない） */
+  .hero {
+    padding-block: var(--space-5);
+  }
+  .hero__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .hero__art {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .hero__img {
+    position: relative;
+    width: 180px;
+    isolation: isolate;
+  }
+  .hero__img img {
+    width: 100%;
+  }
+  /* ペンタの後ろの円。この1要素を消せば円なしになる */
+  .hero__disc {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    z-index: -1;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: var(--color-accent-soft);
+    transform: translate(-50%, -50%);
+  }
+  .hero__shadow {
+    position: absolute;
+    left: 20%;
+    bottom: 10px;
+    width: 60%;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(63, 90, 120, 0.16);
+    z-index: -1;
+  }
+  /* スマホ：足あとは2個、円の左に出す（1個目は 768px〜だけ） */
+  .hero__paws {
+    position: absolute;
+    left: calc(50% - 160px);
+    bottom: 6px;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    opacity: 0.8;
+  }
+  .hero__paws :global(.paw:nth-child(1)) {
+    display: none;
+  }
+  .hero__paws :global(.paw:nth-child(2)) {
+    margin-bottom: 8px;
+  }
+  /* 2行目「会社をつくっています」が折り返さない大きさは global.css の --text-hero（clamp）で決める */
+  .hero__title {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-hero);
+    line-height: 1.35;
+    font-weight: 700;
+  }
+  .hero__title span {
+    display: inline-block;
+  }
+  .hero__desc {
+    max-width: 32em;
+    margin-bottom: var(--space-4);
+    text-wrap: pretty;
+    word-break: auto-phrase;
+  }
+  .hero__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 320px;
+  }
+  .hero__note {
+    margin-top: 12px;
+    color: var(--color-text-muted);
+  }
+  @media (min-width: 768px) {
+    .hero {
+      padding-block: 72px 56px;
+    }
+    .hero__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      align-items: center;
+      gap: var(--space-5);
+    }
+    .hero__text {
+      order: 1;
+    }
+    .hero__art {
+      order: 2;
+    }
+    .hero__disc {
+      width: 310px;
+      height: 310px;
+    }
+    .hero__img {
+      width: 280px;
+    }
+    .hero__shadow {
+      bottom: 17px;
+    }
+    /* 2列のとき、足あとは円とペンタの下（地面）に置く。文字の列にもペンタにも重ならない */
+    .hero__paws {
+      left: 0;
+      bottom: -46px;
+      gap: var(--space-3);
+    }
+    .hero__paws :global(.paw:nth-child(1)) {
+      display: block;
+      margin-bottom: 14px;
+    }
+    .hero__paws :global(.paw:nth-child(2)) {
+      margin-bottom: 4px;
+    }
+    .hero__title {
+      line-height: 1.3;
+    }
+    .hero__actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      max-width: none;
+    }
+  }
+  @media (min-width: 1024px) {
+    .hero {
+      padding-block: 96px 56px;
+    }
+    .hero__inner {
+      grid-template-columns: minmax(0, 1fr) 360px;
+    }
+    .hero__img {
+      width: 360px;
+    }
+    .hero__disc {
+      width: 380px;
+      height: 380px;
+    }
+    .hero__shadow {
+      bottom: 22px;
+    }
+    .hero__paws {
+      bottom: -44px;
+    }
+  }
+</style>

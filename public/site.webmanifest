@@ -1,0 +1,13 @@
+{
+  "name": "ぺんぎんラボ",
+  "short_name": "ぺんぎんラボ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#f9f8f7",
+  "theme_color": "#f9f8f7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

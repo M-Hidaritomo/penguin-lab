@@ -1,12 +1,24 @@
 ---
+import { products } from '../data/products';
+import { productsLabel } from '../lib/labels';
 import { withBase } from '../lib/url';
 import Paw from './Paw.astro';
 
+interface Props {
+  /** トップページ以外（404 など）では、ページ内リンクの前にトップのパスを付ける */
+  onHome?: boolean;
+  /** サービスの本数。0本のあいだ、ナビの正式名は「これからつくるもの」（セクション見出しと同じ） */
+  productCount?: number;
+}
+const { onHome = true, productCount = products.length } = Astro.props;
+const prefix = onHome ? '' : withBase('');
+
+// short はスマホ（〜767px）だけの短い表示名。正式名は PC で表示する（表示されている側が読み上げ名になる）
 const links = [
-  { href: '#about', label: '私たちについて' },
-  { href: '#products', label: 'つくっているもの' },
-  { href: '#members', label: '社員紹介' },
-  { href: '#notes', label: '開発ノート' },
+  { href: '#about', label: '私たちについて', short: '私たち' },
+  { href: '#products', label: productsLabel(productCount), short: 'つくるもの' },
+  { href: '#members', label: '社員紹介', short: '社員' },
+  { href: '#notes', label: '開発ノート', short: 'ノート' },
 ];
 ---
 <header class="site-header" id="site-header">
@@ -18,7 +30,12 @@ const links = [
     <nav aria-label="ページ内メニュー">
       <ul class="nav">
         {links.map((l) => (
-          <li><a href={l.href}>{l.label}</a></li>
+          <li>
+            <a href={`${prefix}${l.href}`}>
+              <span class="nav__short">{l.short}</span>
+              <span class="nav__full">{l.label}</span>
+            </a>
+          </li>
         ))}
       </ul>
     </nav>
@@ -27,12 +44,11 @@ const links = [
 <style>
   .site-header {
     background: var(--color-bg);
-    padding-block: var(--space-3) var(--space-2);
+    padding-block: var(--space-2) var(--space-1);
   }
   .site-header__inner {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
   }
   .logo {
     display: inline-flex;
@@ -45,10 +61,10 @@ const links = [
     font-weight: 700;
     text-decoration: none;
   }
+  /* スマホ：枠なしの文字リンク4つを1行に（高さ 44px） */
   .nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
+    display: flex;
+    justify-content: space-between;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -57,18 +73,28 @@ const links = [
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 44px;
     min-height: 44px;
-    padding: 0 14px;
-    border: var(--border-card);
+    padding: 0 6px;
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
     color: var(--color-text);
-    font-size: 15px;
+    font-size: var(--text-small);
     font-weight: 700;
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    white-space: nowrap;
   }
   .nav a:hover {
     background: var(--color-accent-soft);
+  }
+  .nav__full {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nav a {
+      transition: background-color 0.15s ease;
+    }
   }
   @media (min-width: 768px) {
     .site-header {
@@ -86,16 +112,19 @@ const links = [
       height: 100%;
     }
     .nav {
-      display: flex;
       gap: var(--space-1);
     }
     .nav a {
       min-height: 40px;
-      border-color: transparent;
-      background: transparent;
+      padding: 0 14px;
+      font-size: 15px;
+      text-decoration: none;
     }
-    .nav a:hover {
-      background: var(--color-accent-soft);
+    .nav__short {
+      display: none;
+    }
+    .nav__full {
+      display: inline;
     }
   }
 </style>

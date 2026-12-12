@@ -5,7 +5,7 @@ interface Props {
 }
 const { id } = Astro.props;
 ---
-<h2 id={id} class="section-heading">
+<h2 id={id} class="section-heading" data-reveal>
   <Paw size={16} rotate={-15} />
   <span><slot /></span>
   <Paw size={16} rotate={15} />
