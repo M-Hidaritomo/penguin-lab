@@ -38,11 +38,10 @@ describe('dist（npm run build の後に実行）', () => {
     expect(header).toContain('ぺんぎんラボ');
   });
 
-  it('作品0本：つくったもの無しで、仕様の順に並ぶ', () => {
+  it('作品はヒーローの直後で、仕様の順に並ぶ', () => {
     const h = html();
-    expect(h).not.toContain('id="products"');
-    expect(h).not.toContain('href="#products"');
-    const ids = ['site-header', 'main', 'hero', 'doing', 'members', 'notes', 'site-footer'];
+    expect(h).toContain('href="#products"');
+    const ids = ['site-header', 'main', 'hero', 'products', 'doing', 'members', 'notes', 'site-footer'];
     const pos = ids.map((id) => h.indexOf(`id="${id}"`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);

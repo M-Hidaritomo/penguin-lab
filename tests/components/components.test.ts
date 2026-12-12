@@ -17,11 +17,18 @@ const articles = (n: number) =>
 const count = (html: string, s: string) => html.split(s).length - 1;
 const product = { name: 'テストの作品', summary: '小さなゲームです。', url: 'https://example.com/' };
 
-describe('Products（つくったもの）', () => {
+describe('Products（作品）', () => {
   it('0本 → セクションを出さない', async () => {
     const html = await render(Products, { products: [] });
     expect(html).not.toContain('id="products"');
-    expect(html).not.toContain('つくったもの');
+    expect(html).not.toContain('作品');
+  });
+  it('url が空 → 「準備中」で、リンクを出さない', async () => {
+    const html = await render(Products, { products: [{ ...product, url: '' }] });
+    expect(html).toContain('テストの作品');
+    expect(html).toContain('準備中');
+    expect(html).not.toContain('遊ぶ');
+    expect(html).not.toContain('href=');
   });
   it('1本 → カードと「遊ぶ」リンク（新しいタブ）', async () => {
     const html = await render(Products, { products: [product] });
@@ -31,6 +38,7 @@ describe('Products（つくったもの）', () => {
     expect(html).toContain('href="https://example.com/"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('（新しいタブで開きます）');
+    expect(html).not.toContain('準備中');
   });
   it('不正な url はリンクを出さない', async () => {
     const html = await render(Products, { products: [{ ...product, url: 'javascript:alert(1)' }] });
@@ -46,7 +54,7 @@ describe('Header', () => {
     expect(html.indexOf('href="#members"')).toBeLessThan(html.indexOf('href="#notes"'));
     expect(html).toContain('ぺんぎんラボ');
   });
-  it('作品1本以上 → 先頭に「つくったもの」', async () => {
+  it('作品1本以上 → 先頭に「作品」', async () => {
     const html = await render(Header, { hasProducts: true, hasNotes: true });
     expect(html.indexOf('href="#products"')).toBeGreaterThan(0);
     expect(html.indexOf('href="#products"')).toBeLessThan(html.indexOf('href="#members"'));

@@ -30,8 +30,8 @@ if (feed.state !== 'unconfigured') await new Promise((resolve) => setTimeout(res
   <Header hasProducts={products.length > 0} hasNotes={isSafeHttpUrl(siteConfig.noteUrl)} />
   <main id="main" tabindex="-1">
     <Hero />
-    <Doing />
     <Products products={products} />
+    <Doing />
     <Members members={members} />
     <NoteSection feed={feed} noteUrl={siteConfig.noteUrl} />
   </main>

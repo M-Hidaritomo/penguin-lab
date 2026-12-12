@@ -31,7 +31,8 @@ describe('members', () => {
 });
 
 describe('products', () => {
-  it('現時点は空配列（公開した作品だけを入れる）', () => {
-    expect(products).toHaveLength(0);
+  it('ぺんぎんタイピングを準備中（url 空）で載せる', () => {
+    expect(products.map((p) => p.name)).toEqual(['ぺんぎんタイピング（仮）']);
+    expect(products[0].url).toBe('');
   });
 });

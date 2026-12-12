@@ -7,7 +7,7 @@ interface Props {
 }
 const { hasProducts, hasNotes } = Astro.props;
 const links = [
-  ...(hasProducts ? [{ href: '#products', label: 'つくったもの' }] : []),
+  ...(hasProducts ? [{ href: '#products', label: '作品' }] : []),
   { href: '#members', label: '研究員' },
   ...(hasNotes ? [{ href: '#notes', label: 'ノート' }] : []),
 ];
@@ -96,7 +96,7 @@ const links = [
   }
   @media (max-width: 359px) {
     /* 320px 幅では入らないため、文字ロゴは読み上げ用に残して隠す。
-       shortcut: 「つくったもの」が加わると 360px でも入らない。作品を出すときに幅を見直す */
+       ナビの「作品」は2文字なので 360px では収まる計算（ロゴ約148px＋ナビ約168px＋余白） */
     .logo span {
       position: absolute;
       width: 1px;
