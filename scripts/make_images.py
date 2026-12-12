@@ -6,14 +6,14 @@
 
 入力（既定はリポジトリの決まった場所。--docs / --tools で変えられる）:
     ../../docs/design/characters/<id>-sheet.png     研究員のシート（第4版）。左上の①正面を使う
-    ../../docs/design/logo/v4/penta-icon-master.png アイコンの元絵
+    ../../docs/design/logo/v7/pixels.txt            ロゴのドット絵（16x16。ファビコン・アイコンの元）
     ../dev-dashboard/tools/make-images.py           背景を透明にする処理（to_transparent）
 出力:
     public/members/<id>.webp   300x380、背景透明、全員同じ背の高さ（docs/design/website-2026-12.md 5章）
-    public/favicon.ico・favicon-32.png・apple-touch-icon.png（同 5-2。ヘッダーのロゴは docs/design/logo/v7 の SVG）
+    public/favicon.ico・favicon-32.png・apple-touch-icon.png（同 5-2。ドット絵を整数倍で並べる）
     public/ogp.png             1200x630（同 6章。ヘッドレスの Chrome / Edge で撮る）
-    <docs>/design/sns/icon-penta-400.png  X・note のアイコン（HP には入れない）
-縮小だけで、元より大きくはしない。
+    <docs>/design/sns/icon-logo-pixel-400.png  X・note のアイコン（HP には入れない）
+研究員の絵は縮小だけで、元より大きくはしない。ドット絵は 1 ドットを整数 px にして、にじませない。
 """
 import argparse
 import importlib.util
@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 IDS = "penta konko poko hime koko moko mike piyo holo kumaji".split()  # src/data/members.ts と同じ順
 BODY, CW, CH = 360, 300, 380
 HOLE_TOL, HOLE_MIN = 6, 150  # 大きくすると白い服の影に穴があく（5章）
-FAVICON_BOX = (200, 400, 760, 960)  # 元絵 1254 角の、寝顔のまわり
+INK, WHITE, FLOOR = (0x1E, 0x26, 0x40), (255, 255, 255), (0xF1, 0xE6, 0xD3)  # ロゴの紺・白、HP の床の色（--floor）
 OGP_W, OGP_H, OGP_MAX = 1200, 630, 300 * 1024
 BROWSERS = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -105,20 +105,35 @@ def make_members(chars: Path, out: Path, tools) -> list[Image.Image]:
     return tiles
 
 
-def shrink(img: Image.Image, side: int) -> Image.Image:
-    assert img.width >= side, "元絵より大きくしない"
-    return img.resize((side, side), Image.LANCZOS)
+def load_pixels(path: Path) -> list[str]:
+    rows = path.read_text(encoding="utf-8").split()
+    assert len(rows) == 16 and all(len(r) == 16 and set(r) <= set("#o.") for r in rows), path
+    return rows
 
 
-def make_icons(master_path: Path, public: Path, sns_out: Path) -> None:
-    master = Image.open(master_path).convert("RGB")
-    assert master.width == master.height, master.size
-    shrink(master, 180).save(public / "apple-touch-icon.png")
-    face = master.crop(FAVICON_BOX)
-    shrink(face, 32).save(public / "favicon-32.png")
-    shrink(face, 48).save(public / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+def draw_pixels(rows: list[str], side: int, cell: int) -> Image.Image:
+    """16x16 のドット絵を、1 ドット cell px で side 角の中央に置く。背景は床の色（暗いタブでも形が消えない）"""
+    img = Image.new("RGB", (side, side), FLOOR)
+    off = (side - 16 * cell) // 2
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.paste(INK if ch == "#" else WHITE, (off + x * cell, off + y * cell, off + (x + 1) * cell, off + (y + 1) * cell))
+    return img
+
+
+def make_icons(pixels_path: Path, public: Path, sns_out: Path) -> None:
+    rows = load_pixels(pixels_path)
+    draw_pixels(rows, 180, 10).save(public / "apple-touch-icon.png")
+    draw_pixels(rows, 32, 2).save(public / "favicon-32.png")
+    # 16・32・48 はそれぞれ描いて入れる（Pillow に縮めさせるとドットがにじむ）
+    ico = [draw_pixels(rows, 16 * k, k) for k in (1, 2, 3)]
+    ico[2].save(public / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)], append_images=ico[:2])
+    with Image.open(public / "favicon.ico") as f:
+        f.size = (16, 16)
+        assert list(f.convert("RGB").getdata()) == list(ico[0].getdata()), "ICO の 16px がにじんだ"
     sns_out.parent.mkdir(parents=True, exist_ok=True)
-    shrink(master, 400).save(sns_out)
+    draw_pixels(rows, 400, 18).save(sns_out)
     print(f"  icons OK（X・note 用 {sns_out}）")
 
 
@@ -192,7 +207,7 @@ def main() -> int:
         return 0
     public = ROOT / "public"
     tiles = make_members(args.docs / "design/characters", public / "members", tools)
-    make_icons(args.docs / "design/logo/v4/penta-icon-master.png", public, args.docs / "design/sns/icon-penta-400.png")
+    make_icons(args.docs / "design/logo/v7/pixels.txt", public, args.docs / "design/sns/icon-logo-pixel-400.png")
     make_ogp(tiles, public / "ogp.png")
     return 0
 
