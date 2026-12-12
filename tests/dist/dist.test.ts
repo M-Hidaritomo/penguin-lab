@@ -38,6 +38,12 @@ describe('dist（npm run build の後に実行）', () => {
     expect(header).toContain('ぺんぎんラボ');
   });
 
+  it('ヒーローに研究員の絵を並べない（2026-12-13）', () => {
+    const hero = html().match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] ?? '';
+    expect(hero).toContain('id="hero-title"');
+    expect(hero).not.toContain('members/');
+  });
+
   it('作品はヒーローの直後で、仕様の順に並ぶ', () => {
     const h = html();
     expect(h).toContain('href="#products"');
@@ -110,11 +116,11 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h).toContain('name="twitter:card" content="summary_large_image"');
   });
 
-  it('すべての img に alt がある。研究員の10枚は中身あり、飾り（一列・ロゴ）は空', () => {
+  it('すべての img に alt がある。研究員の10枚は中身あり、飾り（ロゴ）は空', () => {
     const imgs = html().match(/<img\b[^>]*>/g) ?? [];
     for (const tag of imgs) expect(tag).toMatch(/\balt="[^"]*"/);
     expect(imgs.filter((t) => /alt="[^"]+の着ぐるみ）"/.test(t))).toHaveLength(10);
-    expect(imgs.filter((t) => /alt=""/.test(t))).toHaveLength(11);
+    expect(imgs.filter((t) => /alt=""/.test(t))).toHaveLength(1);
   });
 
   it('/ で始まる src・href・CSS の url() が base で始まり、参照先が実在する', () => {

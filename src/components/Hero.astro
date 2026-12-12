@@ -1,7 +1,6 @@
 ---
 import { siteConfig } from '../config';
-import { memberImage, members } from '../data/members';
-import { isSafeHttpUrl, withBase } from '../lib/url';
+import { isSafeHttpUrl } from '../lib/url';
 import ExternalButton from './ExternalButton.astro';
 
 const { xUrl, noteUrl } = siteConfig;
@@ -15,13 +14,6 @@ const { xUrl, noteUrl } = siteConfig;
       {isSafeHttpUrl(xUrl) && <ExternalButton href={xUrl} variant="main">X を見る</ExternalButton>}
       {isSafeHttpUrl(noteUrl) && <ExternalButton href={noteUrl} variant="sub">note を見る</ExternalButton>}
     </div>
-  </div>
-  <div class="lineup" aria-hidden="true">
-    <ul>
-      {members.map((m) => (
-        <li><img src={withBase(memberImage(m))} width="300" height="380" alt="" /></li>
-      ))}
-    </ul>
   </div>
 </section>
 <style>
@@ -53,53 +45,5 @@ const { xUrl, noteUrl } = siteConfig;
     justify-content: center;
     gap: 12px;
     margin-top: 28px;
-  }
-  .lineup {
-    position: relative;
-    margin-top: clamp(32px, 5vw, 56px);
-    padding: 0 max(3vw, 8px) 28px;
-  }
-  /* 床。すぐ下の研究員セクションと同じ色でつなげる */
-  .lineup::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0 0;
-    height: calc(34% + 28px);
-    background: var(--floor);
-  }
-  .lineup ul {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: 0;
-    list-style: none;
-  }
-  .lineup li {
-    flex: 0 1 128px;
-    margin: 0 -10px;
-  }
-  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-    .lineup img {
-      transition: transform 0.25s ease;
-    }
-    .lineup li:hover img {
-      transform: translateY(-8px);
-    }
-  }
-  @media (max-width: 639px) {
-    .lineup ul {
-      flex-wrap: wrap;
-    }
-    .lineup li {
-      flex: 0 0 22%;
-      margin: 0 -2%;
-    }
-    .lineup::after {
-      height: calc(18% + 28px);
-    }
   }
 </style>
