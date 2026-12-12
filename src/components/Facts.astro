@@ -1,0 +1,75 @@
+---
+import { startedFact } from '../data/company';
+import { buildFacts } from '../lib/facts';
+
+interface Props {
+  memberCount: number;
+  productCount: number;
+}
+const { memberCount, productCount } = Astro.props;
+// 社員数・公開サービス数は members.length / products.length から作る。手で書き換えない
+const items = buildFacts({ started: startedFact, memberCount, productCount });
+---
+<section class="facts" id="facts" aria-label="ぺんぎんラボの現在の状況">
+  <div class="container">
+    <ul class="facts__list">
+      {items.map((f) => (
+        <li class="facts__item">
+          <span>{f.before}{f.strong !== undefined && <strong>{f.strong}</strong>}{f.after}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+<style>
+  .facts {
+    background: var(--color-bg);
+  }
+  .facts__list {
+    margin: 0;
+    padding: 0;
+    border-top: var(--border-card);
+    list-style: none;
+  }
+  .facts__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 0;
+    font-weight: 700;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .facts__item + .facts__item {
+    border-top: 1px solid var(--color-line);
+  }
+  .facts__item strong {
+    color: var(--color-accent);
+    font-size: var(--text-h3);
+    font-weight: 700;
+  }
+  @media (min-width: 768px) {
+    .facts__list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .facts__item {
+      padding: 20px var(--space-2);
+    }
+    .facts__item + .facts__item {
+      border-top: 0;
+    }
+    .facts__item + .facts__item::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 1px;
+      height: 24px;
+      background: var(--color-line);
+      transform: translateY(-50%);
+    }
+  }
+</style>

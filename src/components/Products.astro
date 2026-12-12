@@ -1,26 +1,46 @@
 ---
 import type { Product } from '../data/products';
-import { isSafeHttpUrl } from '../lib/url';
+import { prepCurrent, prepSteps } from '../data/company';
+import { members } from '../data/members';
+import { productsLabel } from '../lib/labels';
+import { isSafeHttpUrl, withBase } from '../lib/url';
 import SectionHeading from './SectionHeading.astro';
 
 interface Props {
   products: readonly Product[];
 }
 const { products } = Astro.props;
+const empty = products.length === 0;
+const konko = members.find((m) => m.id === 'konko');
 ---
-<section class="section" id="products" aria-labelledby="products-title">
+<section class:list={['section', { 'section--tight': empty }]} id="products" aria-labelledby="products-title">
   <div class="container">
-    <SectionHeading id="products-title">つくっているもの</SectionHeading>
-    <p class="lead products__lead">毎日の"めんどうだな"を、小さなWebアプリで解決します</p>
-    {products.length === 0 ? (
-      <div class="placeholder-card" data-testid="products-wip">
-        <p class="chip products__chip">開発中</p>
-        <p class="lead">1本目のサービスを開発中です。公開したらここでお知らせします</p>
-      </div>
+    <SectionHeading id="products-title">{productsLabel(products.length)}</SectionHeading>
+    {empty ? (
+      <>
+        <p class="lead products__lead" data-reveal data-reveal-delay="0.08">最初のサービスを、いま選んでいます。</p>
+        <div class="prep-card" data-reveal="card" data-testid="products-wip">
+          <div class="prep-card__top">
+            {konko && <img class="prep-card__img" src={withBase(konko.image)} width="400" height="400" alt="" loading="lazy" />}
+            <p class="chip">選定中</p>
+          </div>
+          <p class="prep-card__body">
+            最初のサービスは、まだ決まっていません。誰のどんな困りごとを助けるかを調べて、選んでいる途中です。公開日も未定です。調べたことと選んだ理由は、Xとnoteで公開します。
+          </p>
+          <ol class="steps" aria-label="サービスができるまでの3ステップ">
+            {prepSteps.map((s, i) => (
+              <li class="steps__item">
+                <span class:list={['steps__pill', { 'steps__pill--now': i === prepCurrent }]} aria-current={i === prepCurrent ? 'step' : undefined}>{s}</span>
+                {i === prepCurrent && <span class="steps__now">いまここ</span>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </>
     ) : (
       <ul class="product-list" data-count={products.length}>
         {products.map((p) => (
-          <li class="product-card">
+          <li class="product-card" data-reveal="card">
             <div class="product-card__head">
               <h3 class="product-card__name">{p.name}</h3>
               {p.status && <span class="chip">{p.status}</span>}
@@ -38,6 +58,10 @@ const { products } = Astro.props;
   </div>
 </section>
 <style>
+  /* 空のときは上下を詰める（通常は 96px） */
+  .section--tight {
+    padding-block: 56px;
+  }
   .products__lead {
     max-width: 28em;
     margin: 0 auto var(--space-5);
@@ -45,9 +69,88 @@ const { products } = Astro.props;
     text-wrap: balance;
     word-break: auto-phrase;
   }
-  .products__chip {
+  /* 選定中カード：白いカード（note の準備中＝青灰の破線カードとは違う見た目） */
+  .prep-card {
+    max-width: 720px;
+    margin-inline: auto;
+    padding: var(--space-4);
+    border: var(--border-card);
+    border-radius: var(--radius-l);
     background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .prep-card__top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     margin-bottom: var(--space-3);
+  }
+  .prep-card__img {
+    flex: none;
+    width: 88px;
+    height: 88px;
+    border-radius: var(--radius-m);
+    background: var(--color-bg-illust);
+  }
+  .prep-card__body {
+    margin-bottom: var(--space-4);
+    text-align: left;
+    text-wrap: pretty;
+    word-break: auto-phrase;
+  }
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  /* 矢印は「次の札」の左に付く疑似要素。折り返しても札から離れず、行の端に矢印だけが残らない。
+     読み上げには出さない（代替テキストを空にする） */
+  .steps__item + .steps__item {
+    padding-left: 18px;
+  }
+  .steps__item + .steps__item::before {
+    content: '→';
+    content: '→' / '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 18px;
+    color: var(--color-text-muted);
+    line-height: 38px;
+    text-align: center;
+  }
+  .steps__pill {
+    display: inline-block;
+    padding: 8px 10px;
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .steps__pill--now {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .steps__now {
+    color: var(--color-accent);
+    font-size: var(--text-small);
+    font-weight: 700;
+    line-height: 1.4;
   }
   .product-list {
     display: grid;
@@ -88,6 +191,20 @@ const { products } = Astro.props;
     font-weight: 700;
   }
   @media (min-width: 768px) {
+    .prep-card {
+      padding: var(--space-5);
+    }
+    .prep-card__img {
+      width: 112px;
+      height: 112px;
+    }
+    .steps {
+      gap: var(--space-2);
+    }
+    .steps__pill {
+      padding: 8px 16px;
+      font-size: 15px;
+    }
     .product-list {
       grid-template-columns: 1fr 1fr;
       gap: var(--space-4);

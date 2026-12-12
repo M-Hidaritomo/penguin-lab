@@ -1,0 +1,43 @@
+---
+import { withBase } from '../lib/url';
+---
+<section class="not-found section" aria-labelledby="not-found-title">
+  <div class="container not-found__inner">
+    <img
+      class="not-found__img"
+      src={withBase('members/penta.webp')}
+      width="400"
+      height="400"
+      alt="ぺんぎんラボのマスコット、ペンタ。青いチェックのマフラーをしたペンギン"
+    />
+    <h1 id="not-found-title" class="not-found__title">ページが見つかりません</h1>
+    <p class="lead not-found__desc">アドレスが変わったか、まだ作っていないページかもしれません。</p>
+    <a class="btn" href={withBase('')}>トップへもどる</a>
+  </div>
+</section>
+<style>
+  .not-found__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .not-found__img {
+    width: 200px;
+    margin-bottom: var(--space-3);
+  }
+  .not-found__title {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-h2);
+    line-height: 1.4;
+    font-weight: 700;
+    text-wrap: balance;
+    word-break: auto-phrase;
+  }
+  .not-found__desc {
+    max-width: 28em;
+    margin-bottom: var(--space-4);
+    text-wrap: balance;
+    word-break: auto-phrase;
+  }
+</style>

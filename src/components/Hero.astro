@@ -5,7 +5,7 @@ import Paw from './Paw.astro';
 <section class="hero section" id="hero" aria-labelledby="hero-title">
   <div class="container hero__inner">
     <div class="hero__art">
-      <div class="hero__img">
+      <div class="hero__img" data-hero="img">
         <img
           src={withBase('members/penta.webp')}
           width="400"
@@ -15,19 +15,19 @@ import Paw from './Paw.astro';
         <span class="hero__shadow" aria-hidden="true"></span>
       </div>
       <div class="hero__paws" aria-hidden="true">
-        <Paw size={22} rotate={-100} />
-        <Paw size={22} rotate={-85} />
-        <Paw size={22} rotate={-100} />
+        <Paw size={22} rotate={-100} hero="paw" />
+        <Paw size={22} rotate={-85} hero="paw" />
+        <Paw size={22} rotate={-100} hero="paw" />
       </div>
     </div>
     <div class="hero__text">
-      <h1 id="hero-title" class="hero__title">
+      <h1 id="hero-title" class="hero__title" data-hero="title">
         <span>日常の面倒を</span><span>なくす</span>
       </h1>
-      <p class="lead hero__desc">
+      <p class="lead hero__desc" data-hero="desc">
         毎日の「めんどうだな」を、小さなWebアプリで解決する小さなチームです。作る過程も、うまくいかなかったことも、正直に発信します。
       </p>
-      <a class="btn" href="#notes">開発の様子を見る</a>
+      <a class="btn" href="#notes" data-hero="btn">開発の様子を見る</a>
     </div>
   </div>
 </section>

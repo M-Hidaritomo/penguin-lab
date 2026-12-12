@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import NotFound from '../components/NotFound.astro';
+import Footer from '../components/Footer.astro';
+import { siteConfig } from '../config';
+---
+<BaseLayout title={`ページが見つかりません | ${siteConfig.siteName}`} noindex>
+  <Header onHome={false} />
+  <main id="main" tabindex="-1">
+    <NotFound />
+  </main>
+  <Footer xUrl={siteConfig.xUrl} noteUrl={siteConfig.noteUrl} />
+</BaseLayout>
