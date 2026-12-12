@@ -68,7 +68,7 @@ describe('Members', () => {
       expect(html).toContain(m.word);
       expect(html).toContain(`members/${m.id}.webp`);
     }
-    expect(html).toContain('ぺんぎんラボにいる、動物の着ぐるみを着た10人です。');
+    expect(html).toContain('ぺんぎんラボにいる、動物の着ぐるみを着た10人です。これから作るゲームやツールにも出てくる予定です。');
   });
 });
 

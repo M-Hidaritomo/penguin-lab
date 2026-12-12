@@ -31,11 +31,18 @@ describe('dist（npm run build の後に実行）', () => {
   // Astro のスコープ属性（data-astro-cid-xxx）を外して、文言をそのまま探せるようにする
   const html = () => read(path.join(dist, 'index.html')).replace(/ data-astro-cid-[a-z0-9]+/g, '');
 
+  it('ヘッダーのロゴはドット絵のペンギン（docs/design/logo/v7）', () => {
+    expect(existsSync(path.join(dist, 'brand/logo-mark.svg'))).toBe(true);
+    const header = html().match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+    expect(header).toContain(`src="${base}brand/logo-mark.svg"`);
+    expect(header).toContain('ぺんぎんラボ');
+  });
+
   it('作品0本：つくったもの無しで、仕様の順に並ぶ', () => {
     const h = html();
     expect(h).not.toContain('id="products"');
     expect(h).not.toContain('href="#products"');
-    const ids = ['site-header', 'main', 'hero', 'members', 'notes', 'site-footer'];
+    const ids = ['site-header', 'main', 'hero', 'doing', 'members', 'notes', 'site-footer'];
     const pos = ids.map((id) => h.indexOf(`id="${id}"`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
@@ -81,7 +88,14 @@ describe('dist（npm run build の後に実行）', () => {
       'つくりたいものを、つくって出す。</p>',
       '小さなゲームやツールを作っています。できたものから、ここで公開します。',
       '研究員たち',
-      'ぺんぎんラボにいる、動物の着ぐるみを着た10人です。',
+      'ぺんぎんラボにいる、動物の着ぐるみを着た10人です。これから作るゲームやツールにも出てくる予定です。',
+      'やっていること',
+      '<h3>つくる</h3>',
+      '小さなゲームやツールを、作りたいと思ったものから作っています。',
+      '<h3>学ぶ</h3>',
+      'AI を使いながら、作ることで開発を勉強しています。',
+      '<h3>出す</h3>',
+      'できたものはここで公開し、X と note でお知らせします。',
       'property="og:image:alt" content="ぺんぎんラボの研究員たち"',
       'href="#main"',
     ]) expect(h, t).toContain(t);
