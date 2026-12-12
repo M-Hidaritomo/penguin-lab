@@ -30,10 +30,6 @@ const { members } = Astro.props;
   .members {
     background: var(--floor);
   }
-  /* すぐ上の「やっていること」と同じ床の色なので、上の余白を二重にしない */
-  :global(.doing) + .members {
-    padding-top: 0;
-  }
   .grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

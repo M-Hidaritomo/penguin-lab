@@ -3,7 +3,6 @@ import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
-import Doing from '../components/Doing.astro';
 import Products from '../components/Products.astro';
 import Members from '../components/Members.astro';
 import NoteSection from '../components/NoteSection.astro';
@@ -31,7 +30,6 @@ if (feed.state !== 'unconfigured') await new Promise((resolve) => setTimeout(res
   <main id="main" tabindex="-1">
     <Hero />
     <Products products={products} />
-    <Doing />
     <Members members={members} />
     <NoteSection feed={feed} noteUrl={siteConfig.noteUrl} />
   </main>
