@@ -10,7 +10,7 @@
     ../dev-dashboard/tools/make-images.py           背景を透明にする処理（to_transparent）
 出力:
     public/members/<id>.webp   300x380、背景透明、全員同じ背の高さ（docs/design/website-2026-12.md 5章）
-    public/favicon.ico・favicon-32.png・apple-touch-icon.png・brand/penta-icon.webp（同 5-2）
+    public/favicon.ico・favicon-32.png・apple-touch-icon.png（同 5-2。ヘッダーのロゴは docs/design/logo/v7 の SVG）
     public/ogp.png             1200x630（同 6章。ヘッドレスの Chrome / Edge で撮る）
     <docs>/design/sns/icon-penta-400.png  X・note のアイコン（HP には入れない）
 縮小だけで、元より大きくはしない。
@@ -113,9 +113,7 @@ def shrink(img: Image.Image, side: int) -> Image.Image:
 def make_icons(master_path: Path, public: Path, sns_out: Path) -> None:
     master = Image.open(master_path).convert("RGB")
     assert master.width == master.height, master.size
-    (public / "brand").mkdir(parents=True, exist_ok=True)
     shrink(master, 180).save(public / "apple-touch-icon.png")
-    shrink(master, 80).save(public / "brand/penta-icon.webp", "WEBP", lossless=True)
     face = master.crop(FAVICON_BOX)
     shrink(face, 32).save(public / "favicon-32.png")
     shrink(face, 48).save(public / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])

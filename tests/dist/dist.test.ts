@@ -23,7 +23,7 @@ describe('dist（npm run build の後に実行）', () => {
   });
 
   it('アイコン一式が dist にある', () => {
-    for (const f of ['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'brand/penta-icon.webp']) {
+    for (const f of ['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png']) {
       expect(existsSync(path.join(dist, f)), f).toBe(true);
     }
   });
