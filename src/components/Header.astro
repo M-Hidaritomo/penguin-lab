@@ -94,9 +94,9 @@ const links = [
       font-size: 15px;
     }
   }
-  @media (max-width: 359px) {
-    /* 320px 幅では入らないため、文字ロゴは読み上げ用に残して隠す。
-       ナビの「作品」は2文字なので 360px では収まる計算（ロゴ約148px＋ナビ約168px＋余白） */
+  @media (max-width: 374px) {
+    /* 文字ロゴとナビが入りきらない幅では、文字ロゴは読み上げ用に残して隠す。
+       実測で約 352px から重なり、360px でもすき間 8px しかないため、375px 未満で隠す */
     .logo span {
       position: absolute;
       width: 1px;
