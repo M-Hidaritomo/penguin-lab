@@ -31,6 +31,13 @@ describe('dist（npm run build の後に実行）', () => {
   // Astro のスコープ属性（data-astro-cid-xxx）を外して、文言をそのまま探せるようにする
   const html = () => read(path.join(dist, 'index.html')).replace(/ data-astro-cid-[a-z0-9]+/g, '');
 
+  it('ヘッダーのロゴはドット絵のペンギン（docs/design/logo/v7）', () => {
+    expect(existsSync(path.join(dist, 'brand/logo-mark.svg'))).toBe(true);
+    const header = html().match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+    expect(header).toContain(`src="${base}brand/logo-mark.svg"`);
+    expect(header).toContain('ぺんぎんラボ');
+  });
+
   it('作品0本：つくったもの無しで、仕様の順に並ぶ', () => {
     const h = html();
     expect(h).not.toContain('id="products"');
