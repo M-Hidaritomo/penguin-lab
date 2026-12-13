@@ -31,9 +31,9 @@ const { products } = Astro.props;
   .products {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 72px 16px; /* 縦のすき間は、下のカードのペンタが入る分 */
     margin: 0;
-    padding: 0;
+    padding: 60px 0 0;
     list-style: none;
   }
   .product {
@@ -48,7 +48,6 @@ const { products } = Astro.props;
     background: var(--surface);
   }
   .product h3 {
-    padding-right: 72px;
     font-size: 20px;
     line-height: 1.3;
   }
@@ -56,10 +55,11 @@ const { products } = Astro.props;
   .product img {
     image-rendering: pixelated;
   }
+  /* ペンタはカードの上の縁に立たせる（足の4px だけ枠に重ねる）。文字には重ならない */
   .penta {
     position: absolute;
-    top: 16px;
-    right: 16px;
+    top: -60px;
+    right: 24px;
   }
   .product :global(.btn),
   .soon {
