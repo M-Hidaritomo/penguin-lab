@@ -38,6 +38,10 @@ const { products } = Astro.props;
     padding: 0;
     list-style: none;
   }
+  /* 作品が1本のあいだは、3列の1つ分だと右が大きく空くので、広げる（左は見出しにそろえる） */
+  .products:has(> :only-child) {
+    grid-template-columns: minmax(0, 720px);
+  }
   .product {
     display: flex;
     flex-direction: column;

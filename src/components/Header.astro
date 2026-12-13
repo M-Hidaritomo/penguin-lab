@@ -80,7 +80,8 @@ const links = [
     color: var(--yellow);
     visibility: hidden;
   }
-  .nav a:hover::before {
+  .nav a:hover::before,
+  .nav a:focus-visible::before {
     visibility: visible;
   }
   @media (max-width: 639px) {
