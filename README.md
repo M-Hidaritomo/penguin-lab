@@ -34,6 +34,12 @@ note の URL を `src/config.ts` の `noteUrl` に入れると、ビルド時に
 
 `main` への push と、毎日 JST 6:00 に GitHub Actions がビルドして GitHub Pages へ公開します（`.github/workflows/deploy.yml`）。
 
+公開までの流れ（2026-12-13 オーナー決定）：
+
+1. 作業ブランチで `npm run staging`（テスト環境）。テストを通したうえで、本番と同じ中身を http://localhost:4321/penguin-lab/ に表示する。同じ Wi-Fi のスマホからは、表示される「Network」の URL に `/penguin-lab/` を付けて開く
+2. オーナーがテスト環境を見て「OK」と言ったら、Claude がそのブランチを `main` に入れて push する（OK が無いまま push しない）
+3. push のあと、GitHub Actions の Deploy が成功したことと、本番の表示を Claude が確かめて報告する
+
 ## 画像の作り直し
 
 研究員の切り抜き（`public/members/`）・アイコン・OGP 画像は、キャラクターシートとアイコンの元絵から作ります。シートを差し替えたら実行してください（Pillow と、Chrome か Edge が必要）。
