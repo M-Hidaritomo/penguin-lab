@@ -18,18 +18,64 @@ const { xUrl, noteUrl } = siteConfig;
 </section>
 <style>
   .hero {
-    padding-top: clamp(40px, 7vw, 88px);
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(56px, 8vw, 88px);
+    background: var(--sky);
     text-align: center;
   }
+  /* 飾り：ドットの雲2つと「きらっ」2つ（中身ではないので CSS で描く） */
+  .hero::before,
+  .hero::after {
+    content: '';
+    position: absolute;
+    width: 56px;
+    height: 24px;
+    background: var(--surface);
+    box-shadow: 8px -8px 0 0 var(--surface), 24px -8px 0 0 var(--surface), 16px -16px 0 0 var(--surface);
+  }
+  .hero::before {
+    top: 56px;
+    left: 8%;
+  }
+  .hero::after {
+    top: 128px;
+    right: 10%;
+    width: 40px;
+  }
+  .wrap {
+    position: relative;
+  }
+  .wrap::before,
+  .wrap::after {
+    content: '';
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    background: url('../assets/spark.svg') center / contain no-repeat;
+    image-rendering: pixelated;
+  }
+  .wrap::before {
+    bottom: 0;
+    left: 12%;
+  }
+  .wrap::after {
+    top: -24px;
+    right: 14%;
+  }
   h1 {
-    font-size: clamp(36px, 6vw, 52px);
-    line-height: 1.1;
-    letter-spacing: 0.02em;
+    color: var(--accent);
+    font-family: var(--dot);
+    font-size: clamp(40px, 7vw, 72px);
+    font-weight: 400;
+    line-height: 1.2;
   }
   .mission {
-    margin: 16px 0 8px;
-    font-size: clamp(20px, 3vw, 26px);
-    font-weight: 700;
+    margin: 12px 0 8px;
+    color: var(--accent);
+    font-family: var(--dot);
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 400;
     text-wrap: balance;
   }
   .lead {
@@ -43,7 +89,13 @@ const { xUrl, noteUrl } = siteConfig;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 12px;
+    gap: 20px;
     margin-top: 28px;
+  }
+  @media (max-width: 639px) {
+    .hero::before,
+    .hero::after {
+      display: none;
+    }
   }
 </style>

@@ -29,6 +29,7 @@ describe('Products（作品）', () => {
     expect(html).toContain('準備中');
     expect(html).toContain('pixel/beaker.svg'); // 準備中の横のビーカー
     expect(html).toContain('pixel/penta.svg');
+    expect(html).toContain('さくひん 1'); // ゲームのウィンドウ風のタイトルバー（2026-12-14）
     expect(html).not.toContain('遊ぶ');
     expect(html).not.toContain('href=');
   });
@@ -71,7 +72,7 @@ describe('Header', () => {
 describe('Members', () => {
   it('10枚・仕様の順・名前・動物・ひとこと・alt', async () => {
     const html = await render(Members, { members });
-    expect(count(html, '<li class="card"')).toBe(10);
+    expect(count(html, '<li class="card px"')).toBe(10);
     const pos = members.map((m) => html.indexOf(`alt="${m.name}（${m.animal}の着ぐるみ）"`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((x, y) => x - y)).toEqual(pos);

@@ -1,4 +1,4 @@
-/* docs/design/website-2026-12.md 1〜3章 */
+/* docs/design/website-2026-12.md 1〜3章。ドット風の見た目は docs/design/website-dot-2026-12.md（2026-12-14） */
 :root {
   color-scheme: light;
   --bg: #fbf8f2;
@@ -10,6 +10,10 @@
   --accent-hover: #1e2640;
   --on-accent: #ffffff;
   --line: #e6dccb;
+  --sky: #dfe8f5;
+  --yellow: #f5c53a;
+  --u: 4px; /* ドット1つ。線・区切り・影はこの倍数 */
+  --dot: 'DotGothic16', 'Zen Maru Gothic', monospace; /* 見出し・ボタン・名前だけ。文章はふつうの字 */
   --font: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
 }
 
@@ -58,8 +62,7 @@ a {
 
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline-offset: 4px;
 }
 
 .wrap {
@@ -72,12 +75,42 @@ a {
   padding-block: clamp(48px, 7vw, 88px);
 }
 
+/* 欄と欄のあいだの区切り：紺の段々（8px 四方を互い違い） */
+main > section + section {
+  position: relative;
+}
+main > section + section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 16px;
+  background:
+    linear-gradient(90deg, var(--accent) 50%, transparent 50%) 0 0 / 32px 8px repeat-x,
+    linear-gradient(90deg, transparent 50%, var(--accent) 50%) 0 8px / 32px 8px repeat-x;
+}
+
+/* ドットの枠：線 4px、角を1ドット欠く。影はぼかさず、右下へ段をずらす */
+.px {
+  background: var(--surface);
+  box-shadow:
+    0 calc(-1 * var(--u)) 0 0 var(--accent),
+    0 var(--u) 0 0 var(--accent),
+    calc(-1 * var(--u)) 0 0 0 var(--accent),
+    var(--u) 0 0 0 var(--accent),
+    calc(2 * var(--u)) calc(3 * var(--u)) 0 0 var(--shadow, var(--floor));
+}
+
 .band h2 {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 8px;
-  font-size: clamp(26px, 4vw, 32px);
+  color: var(--accent);
+  font-family: var(--dot);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -114,27 +147,26 @@ a {
   justify-content: center;
   min-height: 48px;
   padding: 0 24px;
-  border-radius: 999px;
-  font-size: 16px;
-  font-weight: 700;
+  color: var(--accent);
+  font-family: var(--dot);
+  font-size: 19px;
   text-decoration: none;
 }
 
 .btn--main {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.btn--main:hover {
-  background: var(--accent-hover);
-}
-
-.btn--sub {
-  border: 2px solid var(--accent);
-  background: var(--surface);
-  color: var(--accent);
+  background: var(--yellow);
 }
 
 .btn--sub:hover {
-  background: var(--floor);
+  background: var(--bg);
+}
+
+/* 押すと影の方へ沈む */
+@media (prefers-reduced-motion: no-preference) {
+  .btn:hover {
+    transform: translate(var(--u), var(--u));
+  }
+  .btn:active {
+    transform: translate(calc(2 * var(--u)), calc(3 * var(--u)));
+  }
 }
