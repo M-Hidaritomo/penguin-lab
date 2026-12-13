@@ -5,7 +5,7 @@
     python scripts/make_images.py --selftest      # 切り抜きの自己チェックだけ
 
 入力（既定はリポジトリの決まった場所。--docs / --tools で変えられる）:
-    ../../docs/design/characters/<id>-sheet.png     研究員のシート（第4版）。左上の①正面を使う
+    ../../docs/design/characters/<id>-pixel-sheet.jpg  研究員のドット絵のシート（2026-12-14）。左上の①正面を使う
     ../../docs/design/logo/v7/pixels.txt            ロゴのドット絵（16x16。ファビコン・アイコンの元）
     ../dev-dashboard/tools/make-images.py           背景を透明にする処理（to_transparent）
 出力:
@@ -98,7 +98,7 @@ def make_members(chars: Path, out: Path, tools) -> list[Image.Image]:
     out.mkdir(parents=True, exist_ok=True)
     tiles = []
     for i in IDS:
-        tile = cut_member(Image.open(chars / f"{i}-sheet.png"), tools)
+        tile = cut_member(Image.open(chars / f"{i}-pixel-sheet.jpg"), tools)
         tile.save(out / f"{i}.webp", "WEBP", quality=88)
         print(f"  members/{i}.webp {(out / f'{i}.webp').stat().st_size // 1024}KB")
         tiles.append(tile)

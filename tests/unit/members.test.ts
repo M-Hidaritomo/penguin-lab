@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { memberImage, members } from '../../src/data/members';
@@ -21,11 +21,11 @@ describe('members', () => {
       expect(m.color).toMatch(/^#[0-9A-F]{6}$/i);
     }
   });
-  it('ドット絵が実在し 16×16 の SVG', () => {
+  it('画像が実在し 200KB 以下', () => {
     for (const m of members) {
       const p = path.join(process.cwd(), 'public', memberImage(m));
       expect(existsSync(p), p).toBe(true);
-      expect(readFileSync(p, 'utf8')).toContain('viewBox="0 0 16 16"');
+      expect(statSync(p).size).toBeLessThanOrEqual(200 * 1024);
     }
   });
 });

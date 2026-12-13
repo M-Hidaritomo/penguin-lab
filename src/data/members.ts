@@ -1,5 +1,5 @@
 export type Member = {
-  id: string; // ドット絵 public/pixel/<id>.svg と一致（docs/design/mockups/website-rich/pixel/build_pixels.py で作る）
+  id: string; // 画像 public/members/<id>.webp と一致
   name: string;
   animal: string;
   word: string; // ひとこと（docs/design/characters/settings.md の性格から）
@@ -20,4 +20,4 @@ export const members: readonly Member[] = [
   { id: 'kumaji', name: 'クマジ', animal: 'シロクマ', word: '天才だけど不器用', color: '#4E7FC0' },
 ];
 
-export const memberImage = (m: Member) => `pixel/${m.id}.svg`;
+export const memberImage = (m: Member) => `members/${m.id}.webp`;

@@ -77,7 +77,7 @@ describe('Members', () => {
     expect([...pos].sort((x, y) => x - y)).toEqual(pos);
     for (const m of members) {
       expect(html).toContain(m.word);
-      expect(html).toContain(`pixel/${m.id}.svg`);
+      expect(html).toContain(`members/${m.id}.webp`);
     }
     expect(html).toContain('ぺんぎんラボにいる、動物の着ぐるみを着た10人です。これから作るゲームやツールにも出てくる予定です。');
   });
