@@ -113,11 +113,11 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h).toContain('name="twitter:card" content="summary_large_image"');
   });
 
-  it('すべての img に alt がある。研究員の10枚は中身あり、飾り（ロゴ）は空', () => {
+  it('すべての img に alt がある。研究員の10枚は中身あり、飾り（ロゴ・作品の欄のペンタとビーカー）は空', () => {
     const imgs = html().match(/<img\b[^>]*>/g) ?? [];
     for (const tag of imgs) expect(tag).toMatch(/\balt="[^"]*"/);
     expect(imgs.filter((t) => /alt="[^"]+の着ぐるみ）"/.test(t))).toHaveLength(10);
-    expect(imgs.filter((t) => /alt=""/.test(t))).toHaveLength(1);
+    expect(imgs.filter((t) => /alt=""/.test(t))).toHaveLength(3);
   });
 
   it('/ で始まる src・href・CSS の url() が base で始まり、参照先が実在する', () => {

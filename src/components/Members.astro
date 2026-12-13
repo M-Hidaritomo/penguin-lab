@@ -16,7 +16,7 @@ const { members } = Astro.props;
       {members.map((m) => (
         <li class="card" style={`--c:${m.color}`}>
           <div class="pic">
-            <img src={withBase(memberImage(m))} width="300" height="380" loading="lazy" alt={`${m.name}（${m.animal}の着ぐるみ）`} />
+            <img src={withBase(memberImage(m))} width="96" height="96" loading="lazy" alt={`${m.name}（${m.animal}の着ぐるみ）`} />
           </div>
           <p class="name">{m.name}</p>
           <p class="animal">{m.animal}</p>
@@ -49,22 +49,22 @@ const { members } = Astro.props;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    aspect-ratio: 1 / 1.15;
+    height: 112px;
   }
   .pic::before {
     content: '';
     position: absolute;
-    right: 8%;
-    bottom: 6%;
-    left: 8%;
+    bottom: 0;
+    width: 104px;
     aspect-ratio: 1;
     border-radius: 50%;
     background: color-mix(in srgb, var(--c) 22%, transparent);
   }
   .pic img {
     position: relative;
-    width: auto;
-    max-height: 100%;
+    /* 16×16 のドット絵を6倍。ぼかさないよう整数倍だけにする */
+    width: 96px;
+    image-rendering: pixelated;
   }
   .name {
     margin-top: 10px;

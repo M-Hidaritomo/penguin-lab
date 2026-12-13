@@ -1,6 +1,6 @@
 ---
 import type { Product } from '../data/products';
-import { isSafeHttpUrl } from '../lib/url';
+import { isSafeHttpUrl, withBase } from '../lib/url';
 import ExternalButton from './ExternalButton.astro';
 
 interface Props {
@@ -15,11 +15,12 @@ const { products } = Astro.props;
       <ul class="products">
         {products.map((p) => (
           <li class="product">
+            <img class="penta" src={withBase('pixel/penta.svg')} width="64" height="64" alt="" />
             <h3>{p.name}</h3>
             <p>{p.summary}</p>
             {isSafeHttpUrl(p.url)
               ? <ExternalButton href={p.url} variant="main">遊ぶ</ExternalButton>
-              : <span class="soon">準備中</span>}
+              : <span class="soon"><img src={withBase('pixel/beaker.svg')} width="24" height="20" alt="" />準備中</span>}
           </li>
         ))}
       </ul>
@@ -36,6 +37,7 @@ const { products } = Astro.props;
     list-style: none;
   }
   .product {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -46,14 +48,27 @@ const { products } = Astro.props;
     background: var(--surface);
   }
   .product h3 {
+    padding-right: 72px;
     font-size: 20px;
     line-height: 1.3;
+  }
+  /* ドット絵は整数倍だけ（ペンタ16→64、ビーカー12×10→24×20） */
+  .product img {
+    image-rendering: pixelated;
+  }
+  .penta {
+    position: absolute;
+    top: 16px;
+    right: 16px;
   }
   .product :global(.btn),
   .soon {
     margin-top: auto;
   }
   .soon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 4px 12px;
     border: 2px dashed var(--muted);
     border-radius: 999px;

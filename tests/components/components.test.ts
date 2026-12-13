@@ -27,6 +27,8 @@ describe('Products（作品）', () => {
     const html = await render(Products, { products: [{ ...product, url: '' }] });
     expect(html).toContain('テストの作品');
     expect(html).toContain('準備中');
+    expect(html).toContain('pixel/beaker.svg'); // 準備中の横のビーカー
+    expect(html).toContain('pixel/penta.svg');
     expect(html).not.toContain('遊ぶ');
     expect(html).not.toContain('href=');
   });
@@ -39,6 +41,7 @@ describe('Products（作品）', () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('（新しいタブで開きます）');
     expect(html).not.toContain('準備中');
+    expect(html).not.toContain('pixel/beaker.svg');
   });
   it('不正な url はリンクを出さない', async () => {
     const html = await render(Products, { products: [{ ...product, url: 'javascript:alert(1)' }] });
@@ -74,7 +77,7 @@ describe('Members', () => {
     expect([...pos].sort((x, y) => x - y)).toEqual(pos);
     for (const m of members) {
       expect(html).toContain(m.word);
-      expect(html).toContain(`members/${m.id}.webp`);
+      expect(html).toContain(`pixel/${m.id}.svg`);
     }
     expect(html).toContain('ぺんぎんラボにいる、動物の着ぐるみを着た10人です。これから作るゲームやツールにも出てくる予定です。');
   });

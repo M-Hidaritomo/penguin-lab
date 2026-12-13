@@ -73,9 +73,22 @@ a {
 }
 
 .band h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 8px;
   font-size: clamp(26px, 4vw, 32px);
   line-height: 1.2;
+}
+
+/* 見出しの印：ドット絵の「きらっ」7×7 を4倍 */
+.band h2::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: url('../assets/spark.svg') center / contain no-repeat;
+  image-rendering: pixelated;
 }
 
 .sec-lead {
