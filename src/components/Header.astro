@@ -8,7 +8,6 @@ interface Props {
 const { hasProducts, hasNotes } = Astro.props;
 const links = [
   ...(hasProducts ? [{ href: '#products', label: '作品' }] : []),
-  { href: '#members', label: '研究員' },
   ...(hasNotes ? [{ href: '#notes', label: 'ノート' }] : []),
 ];
 ---

@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import Footer from '../../src/components/Footer.astro';
 import Header from '../../src/components/Header.astro';
-import Members from '../../src/components/Members.astro';
 import NoteSection from '../../src/components/NoteSection.astro';
 import Products from '../../src/components/Products.astro';
-import { members } from '../../src/data/members';
 import type { NoteFeedResult } from '../../src/lib/note-feed';
 import { render } from './render';
 
@@ -28,7 +26,7 @@ describe('Products（作品）', () => {
     expect(html).toContain('テストの作品');
     expect(html).toContain('準備中');
     expect(html).toContain('pixel/beaker.svg'); // 準備中の横のビーカー
-    expect(html).toContain('pixel/penta.svg');
+    expect(html).not.toContain('penta'); // キャラは出さない（2026-12-14）
     expect(html).toContain('さくひん 1'); // ゲームのウィンドウ風のタイトルバー（2026-12-14）
     expect(html).not.toContain('遊ぶ');
     expect(html).not.toContain('href=');
@@ -52,35 +50,21 @@ describe('Products（作品）', () => {
 });
 
 describe('Header', () => {
-  it('作品0本 → 研究員・ノートだけ', async () => {
+  it('作品0本 → ノートだけ。研究員のリンクは出さない（2026-12-14）', async () => {
     const html = await render(Header, { hasProducts: false, hasNotes: true });
     expect(html).not.toContain('href="#products"');
-    expect(html.indexOf('href="#members"')).toBeLessThan(html.indexOf('href="#notes"'));
+    expect(html).not.toContain('href="#members"');
+    expect(html).toContain('href="#notes"');
     expect(html).toContain('ぺんぎんラボ');
   });
   it('作品1本以上 → 先頭に「作品」', async () => {
     const html = await render(Header, { hasProducts: true, hasNotes: true });
     expect(html.indexOf('href="#products"')).toBeGreaterThan(0);
-    expect(html.indexOf('href="#products"')).toBeLessThan(html.indexOf('href="#members"'));
+    expect(html.indexOf('href="#products"')).toBeLessThan(html.indexOf('href="#notes"'));
   });
   it('note 未設定 → ノートのリンクを出さない', async () => {
     const html = await render(Header, { hasProducts: false, hasNotes: false });
     expect(html).not.toContain('href="#notes"');
-  });
-});
-
-describe('Members', () => {
-  it('10枚・仕様の順・名前・動物・ひとこと・alt', async () => {
-    const html = await render(Members, { members });
-    expect(count(html, '<li class="card px"')).toBe(10);
-    const pos = members.map((m) => html.indexOf(`alt="${m.name}（${m.animal}の着ぐるみ）"`));
-    expect(pos.every((p) => p >= 0)).toBe(true);
-    expect([...pos].sort((x, y) => x - y)).toEqual(pos);
-    for (const m of members) {
-      expect(html).toContain(m.word);
-      expect(html).toContain(`members/${m.id}.webp`);
-    }
-    expect(html).toContain('ぺんぎんラボにいる、動物の着ぐるみを着た10人です。これから作るゲームやツールにも出てくる予定です。');
   });
 });
 

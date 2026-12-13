@@ -4,11 +4,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import Products from '../components/Products.astro';
-import Members from '../components/Members.astro';
 import NoteSection from '../components/NoteSection.astro';
 import Footer from '../components/Footer.astro';
 import { siteConfig } from '../config';
-import { members } from '../data/members';
 import { products } from '../data/products';
 import { createFileCache, loadNoteFeed } from '../lib/note-feed';
 import { isSafeHttpUrl } from '../lib/url';
@@ -30,7 +28,6 @@ if (feed.state !== 'unconfigured') await new Promise((resolve) => setTimeout(res
   <main id="main" tabindex="-1">
     <Hero />
     <Products products={products} />
-    <Members members={members} />
     <NoteSection feed={feed} noteUrl={siteConfig.noteUrl} />
   </main>
   <Footer />

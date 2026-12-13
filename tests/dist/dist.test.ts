@@ -38,10 +38,12 @@ describe('dist（npm run build の後に実行）', () => {
     expect(header).toContain('ぺんぎんラボ');
   });
 
-  it('ヒーローに研究員の絵を並べない（2026-12-13）', () => {
-    const hero = html().match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] ?? '';
-    expect(hero).toContain('id="hero-title"');
-    expect(hero).not.toContain('members/');
+  it('キャラ（研究員・ペポ）を出さない。研究員の欄も絵のファイルも無い（2026-12-14）', () => {
+    const h = html();
+    expect(h).not.toContain('id="members"');
+    expect(h).not.toContain('members/');
+    expect(h).not.toContain('penta');
+    expect(existsSync(path.join(dist, 'members'))).toBe(false);
   });
 
   it('「やっていること」は出さない（2026-12-13）', () => {
@@ -51,7 +53,7 @@ describe('dist（npm run build の後に実行）', () => {
   it('作品はヒーローの直後で、仕様の順に並ぶ', () => {
     const h = html();
     expect(h).toContain('href="#products"');
-    const ids = ['site-header', 'main', 'hero', 'products', 'members', 'notes', 'site-footer'];
+    const ids = ['site-header', 'main', 'hero', 'products', 'notes', 'site-footer'];
     const pos = ids.map((id) => h.indexOf(`id="${id}"`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
@@ -96,9 +98,7 @@ describe('dist（npm run build の後に実行）', () => {
       '<h1 id="hero-title">ぺんぎんラボ</h1>',
       'つくりたいものを、つくって出す。</p>',
       '小さなゲームやツールを作っています。できたものから、ここで公開します。',
-      '研究員たち',
-      'ぺんぎんラボにいる、動物の着ぐるみを着た10人です。これから作るゲームやツールにも出てくる予定です。',
-      'property="og:image:alt" content="ぺんぎんラボの研究員たち"',
+      'property="og:image:alt" content="ぺんぎんラボ つくりたいものを、つくって出す。"',
       'href="#main"',
     ]) expect(h, t).toContain(t);
   });
@@ -113,11 +113,10 @@ describe('dist（npm run build の後に実行）', () => {
     expect(h).toContain('name="twitter:card" content="summary_large_image"');
   });
 
-  it('すべての img に alt がある。研究員の10枚は中身あり、飾り（ロゴ・作品の欄のペンタとビーカー）は空', () => {
+  it('すべての img に alt がある。飾り（ロゴ・準備中のビーカー）は空', () => {
     const imgs = html().match(/<img\b[^>]*>/g) ?? [];
     for (const tag of imgs) expect(tag).toMatch(/\balt="[^"]*"/);
-    expect(imgs.filter((t) => /alt="[^"]+の着ぐるみ）"/.test(t))).toHaveLength(10);
-    expect(imgs.filter((t) => /alt=""/.test(t))).toHaveLength(3);
+    expect(imgs.filter((t) => /alt=""/.test(t))).toHaveLength(2);
   });
 
   it('/ で始まる src・href・CSS の url() が base で始まり、参照先が実在する', () => {
