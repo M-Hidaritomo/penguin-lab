@@ -89,7 +89,7 @@ const sprites = Object.fromEntries(
 </style>
 
 <script>
-  import { BUG_SIZE, GROUND, P, clampDt, jump, newGame, sprite, step, type Game, type State } from '../lib/pepo-run';
+  import { BUG_SIZE, GROUND, P, bob, clampDt, jump, newGame, sprite, step, type Game, type State } from '../lib/pepo-run';
 
   // バグ（カブトムシ型 8×8、1ドット＝4px）。既存のゲームの敵に似せない
   const BUG = ['.#....#.', '..#..#..', '..####..', '#.####.#', '.######.', '#.####.#', '.######.', '#..##..#'];
@@ -127,7 +127,7 @@ const sprites = Object.fromEntries(
         );
       const s = spr[sprite(st, g)];
       if (s?.complete && s.naturalWidth)
-        cx.drawImage(s, P.x + Math.round((P.w - s.naturalWidth) / 2), GROUND - s.naturalHeight + Math.round(g.y));
+        cx.drawImage(s, P.x + Math.round((P.w - s.naturalWidth) / 2), GROUND - s.naturalHeight + Math.round(g.y) + bob(st, g));
     }
 
     function loop(now: number) {

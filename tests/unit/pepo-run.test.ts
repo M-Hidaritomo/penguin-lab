@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUND, JUMP, clampDt, hit, jump, newGame, runFrame, sprite, step } from '../../src/lib/pepo-run';
+import { GROUND, JUMP, RUN_BOB, bob, clampDt, hit, jump, newGame, runFrame, sprite, step } from '../../src/lib/pepo-run';
 
 const FRAME = 1 / 60;
 
@@ -87,5 +87,17 @@ describe('ペポ ラン：当たり判定とバグ', () => {
     }
     expect(out).toBe(false);
     expect(Math.floor(g.dist)).toBeGreaterThan(150);
+  });
+});
+
+describe('ペポ ラン：走るときの上下', () => {
+  it('両足がそろう②④だけ持ち上げる。①③・空中・待つ・ERROR はそのまま', () => {
+    const g = newGame();
+    expect([0, 0.1, 0.2, 0.3].map((t) => ((g.t = t), bob('play', g)))).toEqual([0, -RUN_BOB, 0, -RUN_BOB]);
+    g.t = 0.1;
+    expect(bob('ready', g)).toBe(0);
+    expect(bob('over', g)).toBe(0);
+    g.y = -10;
+    expect(bob('play', g)).toBe(0);
   });
 });

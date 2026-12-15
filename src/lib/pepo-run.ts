@@ -55,6 +55,13 @@ export function sprite(st: State, g: Game): string {
   return `run${runFrame(g.t)}`;
 }
 
+// 走る②④（両足がそろうコマ）は体を少し持ち上げて描く。絵は4コマとも体の高さが同じなので、ここで上下させる
+export const RUN_BOB = 3;
+export function bob(st: State, g: Game): number {
+  const s = sprite(st, g);
+  return s === 'run2' || s === 'run4' ? -RUN_BOB : 0;
+}
+
 // 1コマ進める。バグにぶつかったら true
 export function step(g: Game, dt: number, rand: () => number = Math.random): boolean {
   g.t += dt;
