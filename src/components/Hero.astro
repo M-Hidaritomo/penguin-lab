@@ -96,8 +96,9 @@ const { xUrl, noteUrl } = siteConfig;
   }
   @media (max-width: 639px) {
     .hero::before,
-    .hero::after {
-      display: none;
+    .hero::after,
+    .wrap::before {
+      display: none; /* 下のきらっは、狭い幅だと「X を見る」に重なる */
     }
   }
 </style>
