@@ -1,0 +1,176 @@
+---
+// ミニゲーム「ペポ ラン」（2026-12-15）。計算は lib/pepo-run.ts、ここは画面と操作。絵は docs/design/characters/pepo-game.md
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/game/pepo-*.webp', { eager: true });
+const sprites = Object.fromEntries(
+  Object.entries(files).map(([p, m]) => [p.replace(/^.*pepo-|\.webp$/g, ''), m.default.src]),
+);
+---
+<div class="game px" data-pepo-run data-sprites={JSON.stringify(sprites)}>
+  <div class="bar"><span>ペポ ラン</span><span class="hud">SCORE 0　HI 0</span></div>
+  <div class="stage">
+    <canvas width="720" height="260" aria-label="ミニゲームの画面。ペポがバグをジャンプでよけます"></canvas>
+    <div class="overlay">
+      <p class="big">バグを ジャンプで よけよう</p>
+      <button type="button">START</button>
+    </div>
+  </div>
+  <p class="how">ジャンプ：スペース／↑／クリック／タップ（空中でもう1回押すと二段ジャンプ）　・　1回ぶつかったらアウト</p>
+</div>
+
+<style>
+  .game {
+    max-width: 720px;
+    margin: 28px auto 0;
+    text-align: left;
+  }
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 14px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--dot);
+  }
+  .stage {
+    position: relative;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #eef3fa;
+    cursor: pointer;
+    image-rendering: pixelated;
+    touch-action: manipulation;
+  }
+  /* START のあと画面に移るフォーカスの線は、枠と重ならないよう内側に描く */
+  canvas:focus-visible {
+    outline-offset: -6px;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--accent);
+    font-family: var(--dot);
+    text-align: center;
+  }
+  .overlay[hidden] {
+    display: none;
+  }
+  .big {
+    font-size: clamp(18px, 4vw, 26px);
+  }
+  button {
+    padding: 8px 22px;
+    border: 0;
+    background: var(--yellow);
+    color: var(--accent);
+    font-family: var(--dot);
+    font-size: 20px;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #eab522;
+  }
+  button::before {
+    content: '▶ ';
+  }
+  .how {
+    padding: 6px 14px 10px;
+    color: var(--muted);
+    font-family: var(--dot);
+    font-size: 14px;
+  }
+</style>
+
+<script>
+  import { BUG_SIZE, GROUND, P, clampDt, jump, newGame, sprite, step, type Game, type State } from '../lib/pepo-run';
+
+  // バグ（カブトムシ型 8×8、1ドット＝4px）。既存のゲームの敵に似せない
+  const BUG = ['.#....#.', '..#..#..', '..####..', '#.####.#', '.######.', '#.####.#', '.######.', '#..##..#'];
+  const CELL = BUG_SIZE / 8;
+
+  const root = document.querySelector<HTMLElement>('[data-pepo-run]');
+  if (root) {
+    const cv = root.querySelector('canvas')!;
+    const cx = cv.getContext('2d')!;
+    const ov = root.querySelector<HTMLElement>('.overlay')!;
+    const ovt = root.querySelector<HTMLElement>('.big')!;
+    const go = root.querySelector('button')!;
+    const hudEl = root.querySelector<HTMLElement>('.hud')!;
+    const urls: Record<string, string> = JSON.parse(root.dataset.sprites ?? '{}');
+    const spr = Object.fromEntries(Object.entries(urls).map(([k, u]) => [k, Object.assign(new Image(), { src: u })]));
+
+    let st: State = 'ready';
+    let g: Game = newGame();
+    let hi = 0;
+    let last = 0;
+
+    const hud = () => (hudEl.textContent = `SCORE ${Math.floor(g.dist)}　HI ${hi}`);
+
+    function draw() {
+      cx.clearRect(0, 0, cv.width, cv.height);
+      cx.fillStyle = '#2b3557'; // 地面：ドットの段々
+      for (let x = -((g.dist * 40) % 32); x < cv.width; x += 32) {
+        cx.fillRect(x, GROUND, 16, 8);
+        cx.fillRect(x + 16, GROUND + 8, 16, 8);
+      }
+      cx.fillStyle = '#e5484d';
+      for (const b of g.bugs)
+        BUG.forEach((row, r) =>
+          [...row].forEach((c, k) => c === '#' && cx.fillRect(Math.round(b.x) + k * CELL, GROUND - b.h + r * CELL, CELL, CELL)),
+        );
+      const s = spr[sprite(st, g)];
+      if (s?.complete && s.naturalWidth)
+        cx.drawImage(s, P.x + Math.round((P.w - s.naturalWidth) / 2), GROUND - s.naturalHeight + Math.round(g.y));
+    }
+
+    function loop(now: number) {
+      if (st !== 'play') return;
+      const out = step(g, clampDt(now, last));
+      last = now;
+      if (out) {
+        st = 'over'; // 先に over にしてから描く（ERROR の絵にする）
+        hi = Math.max(hi, Math.floor(g.dist));
+        draw();
+        hud();
+        ovt.textContent = `ERROR！ バグに ぶつかった（SCORE ${Math.floor(g.dist)}）`;
+        go.textContent = 'もういちど';
+        ov.hidden = false;
+        go.focus();
+        return;
+      }
+      draw();
+      hud();
+      requestAnimationFrame(loop);
+    }
+
+    function start() {
+      g = newGame();
+      st = 'play';
+      ov.hidden = true;
+      last = performance.now();
+      cv.focus();
+      requestAnimationFrame(loop);
+    }
+
+    go.addEventListener('click', start);
+    cv.tabIndex = 0;
+    cv.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (st === 'play') jump(g);
+    });
+    addEventListener('keydown', (e) => {
+      if (st !== 'play' || !(e.code === 'Space' || e.key === 'ArrowUp')) return;
+      e.preventDefault(); // 遊んでいるあいだだけ、スペースでページが動かないようにする
+      jump(g);
+    });
+    spr.front?.addEventListener('load', draw);
+    draw();
+  }
+</script>

@@ -2,6 +2,7 @@
 import { siteConfig } from '../config';
 import { isSafeHttpUrl } from '../lib/url';
 import ExternalButton from './ExternalButton.astro';
+import PepoRun from './PepoRun.astro';
 
 const { xUrl, noteUrl } = siteConfig;
 ---
@@ -10,6 +11,7 @@ const { xUrl, noteUrl } = siteConfig;
     <h1 id="hero-title">ぺんぎんラボ</h1>
     <p class="mission">つくりたいものを、つくって出す。</p>
     <p class="lead">小さなゲームやツールを作っています。できたものから、ここで公開します。</p>
+    <PepoRun />
     <div class="btns">
       {isSafeHttpUrl(xUrl) && <ExternalButton href={xUrl} variant="main">X を見る</ExternalButton>}
       {isSafeHttpUrl(noteUrl) && <ExternalButton href={noteUrl} variant="sub">note を見る</ExternalButton>}

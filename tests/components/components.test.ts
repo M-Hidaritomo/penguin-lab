@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import Footer from '../../src/components/Footer.astro';
 import Header from '../../src/components/Header.astro';
 import NoteSection from '../../src/components/NoteSection.astro';
+import PepoRun from '../../src/components/PepoRun.astro';
 import Products from '../../src/components/Products.astro';
 import type { NoteFeedResult } from '../../src/lib/note-feed';
 import { render } from './render';
@@ -110,5 +111,16 @@ describe('Footer', () => {
     const html = await render(Footer, { xUrl: '', noteUrl: '', year: 2026 });
     expect(html).not.toContain('<a ');
     expect(html).toContain('© 2026 ぺんぎんラボ');
+  });
+});
+
+describe('PepoRun（ミニゲーム、2026-12-15）', () => {
+  it('画面・START・遊び方と、8枚の絵（待つ・走る4・ジャンプ・二段・ERROR）', async () => {
+    const html = (await render(PepoRun, {})).replace(/ data-astro-cid-[a-z0-9]+/g, '');
+    expect(html).toContain('<canvas width="720" height="260" aria-label="ミニゲームの画面。ペポがバグをジャンプでよけます"');
+    expect(html).toContain('<button type="button">START</button>');
+    expect(html).toContain('ジャンプ：スペース／↑／クリック／タップ');
+    const sprites = JSON.parse((html.match(/data-sprites="([^"]*)"/)?.[1] ?? '{}').replaceAll('&quot;', '"'));
+    expect(Object.keys(sprites).sort()).toEqual(['error', 'front', 'jump', 'jump2', 'run1', 'run2', 'run3', 'run4']);
   });
 });

@@ -140,7 +140,28 @@ describe('dist（npm run build の後に実行）', () => {
     const h = html();
     expect(h).not.toMatch(/<script\b[^>]*\bsrc="https?:/i);
     expect(h).not.toMatch(/googletagmanager|google-analytics|gtag\(|plausible|clarity\.ms|hotjar/i);
-    expect(h).not.toMatch(/<script\b/i); // クライアント側 JS を出さない方針
+    // 出してよい JS は HP 自身のゲーム（ペポ ラン）だけ（2026-12-15。それまでは JS を出さない方針）
+    const scripts = h.match(/<script\b[^>]*>/gi) ?? [];
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const tag of scripts) {
+      expect(tag).toMatch(/type="module"/);
+      const src = tag.match(/\bsrc="([^"]*)"/)?.[1];
+      if (src) expect(src.startsWith(`${base}_astro/`), src).toBe(true);
+    }
+  });
+
+  it('ヒーローにミニゲーム「ペポ ラン」があり、8枚の絵が dist にある（2026-12-15）', () => {
+    const h = html();
+    const hero = h.slice(h.indexOf('id="hero"'), h.indexOf('id="products"'));
+    expect(hero).toContain('data-pepo-run');
+    expect(hero).toContain('ペポ ラン');
+    expect(hero.indexOf('data-pepo-run')).toBeLessThan(hero.indexOf('X を見る'));
+    const sprites: Record<string, string> = JSON.parse((h.match(/data-sprites="([^"]*)"/)?.[1] ?? '{}').replaceAll('&quot;', '"'));
+    expect(Object.keys(sprites)).toHaveLength(8);
+    for (const src of Object.values(sprites)) {
+      expect(src.startsWith(base), src).toBe(true);
+      expect(existsSync(path.join(dist, src.slice(base.length))), src).toBe(true);
+    }
   });
 
   it('OGP 画像が 1200x630・300KB 以下', () => {
